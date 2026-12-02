@@ -1,0 +1,8 @@
+node_modules/
+.next/
+.next-retail360/
+out/
+*.tsbuildinfo
+.env*
+Retail360-preview.html
+Retail360-frontend.zip
