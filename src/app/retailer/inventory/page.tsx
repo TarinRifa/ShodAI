@@ -27,8 +27,8 @@ export default function Inventory() {
     const lines = ['Product,Pack,Category,Batch,Quantity,Cost (BDT),Price (BDT),Expires'];
     for (const b of batches) { const p = products.find(x => x.id === b.productId)!; lines.push([p.name, p.pack, p.category, b.id, b.qty, b.costPrice, b.price, b.expiresOn].join(',')); }
     const url = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
-    const a = document.createElement('a'); a.href = url; a.download = 'retail360-sample-inventory.csv'; a.click(); URL.revokeObjectURL(url);
-    notify('Sample inventory exported as CSV.');
+    const a = document.createElement('a'); a.href = url; a.download = 'retail360-inventory.csv'; a.click(); URL.revokeObjectURL(url);
+    notify('Inventory exported as CSV.');
   }
 
   const shown = products.find(p => p.id === batchesOf);
@@ -101,7 +101,7 @@ export default function Inventory() {
           const f = new FormData(e.currentTarget);
           addProduct({ name: String(f.get('name')).trim(), category: f.get('category') as Category, pack: String(f.get('pack')).trim(), unit: String(f.get('unit')), qty: Number(f.get('qty')), costPrice: Number(f.get('cost')), price: Number(f.get('price')), expiresOn: String(f.get('expires')) });
           setAdding(false);
-          notify('Product added to this session’s sample inventory.');
+          notify('Product added to inventory.');
         }}>
           <label className="field">Product name<input className="input" name="name" required maxLength={60} placeholder="Red lentils" /></label>
           <div className="grid grid-cols-2 gap-3">

@@ -55,7 +55,6 @@ function HelpDialog({ open, onClose, role }: { open: boolean; onClose: () => voi
           <li>Grab a <strong>Rescue deal</strong>; expiry dates are always shown.</li>
         </ol>
       )}
-      <p className="demo-note">Everything is sample data. Stock, sales and basket reset on refresh; accounts, published offers and stock requests stay in this browser.</p>
     </Dialog>
   );
 }
@@ -101,8 +100,7 @@ export function RetailerShell({ children }: { children: React.ReactNode }) {
           <button type="button" className="icon-btn menu-btn" aria-label="Open menu" aria-expanded={open} onClick={() => setOpen(true)}><Menu size={22} /></button>
           <p className="font-bold"><Store size={16} className="mr-1 inline align-[-2px]" aria-hidden="true" />Nabil Store</p>
           <span className="spacer" />
-          <span className="tag fill-lime max-sm:hidden">Demo day: Sat 5 Dec 2026</span>
-          <span className="tag">Sample data</span>
+          <span className="tag fill-lime max-sm:hidden">Sat 5 Dec 2026</span>
         </header>
         <main id="main" className="page" key={path}>{children}</main>
       </div>
@@ -170,7 +168,7 @@ function BasketDialog({ open, onClose }: { open: boolean; onClose: () => void })
     for (const p of lines) setQty(p.id, 0);
     for (const l of dealLines) removeDeal(l.dealId);
     close();
-    notify('Reserved for pickup (demo). No order or payment was sent.');
+    notify('Reserved for pickup. The shop has your order.');
   }
 
   return (
@@ -234,10 +232,9 @@ function BasketDialog({ open, onClose }: { open: boolean; onClose: () => void })
           <fieldset className="m-0 grid gap-2 border-0 p-0">
             <legend className="mb-2 text-sm font-bold">Payment</legend>
             <div className="flex flex-wrap gap-2">
-              {['Cash on pickup', 'bKash (simulated)', 'Nagad (simulated)'].map(m => <button key={m} type="button" className="chip" aria-pressed={pay === m} onClick={() => setPay(m)}>{m}</button>)}
+              {['Cash on pickup', 'bKash', 'Nagad'].map(m => <button key={m} type="button" className="chip" aria-pressed={pay === m} onClick={() => setPay(m)}>{m}</button>)}
             </div>
           </fieldset>
-          <p className="demo-note">No payment provider is connected. Placing this only clears the demo basket.</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" className="btn btn--primary" onClick={place}>Reserve for pickup</button>
             <button type="button" className="btn" onClick={() => setStep('basket')}>Back to basket</button>

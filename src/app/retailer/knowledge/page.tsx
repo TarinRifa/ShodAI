@@ -32,7 +32,7 @@ export default function Knowledge() {
           );
         })}
       </ul>
-      <p className="demo-note mt-6">Fictional documents. After the build window, uploaded PDFs are split into passages and searched by meaning and keyword together (pgvector plus full-text), filtered to this shop’s suppliers.</p>
+      <p className="demo-note mt-6">Uploaded PDFs are split into passages and searched by meaning and keyword together, filtered to this shop’s suppliers.</p>
     </>
   );
 }

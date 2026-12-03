@@ -27,7 +27,7 @@ export default function Compare() {
         <PageHead title="Compare a basket" sub="See what the same groceries cost at each nearby shop, and whether splitting the trip saves enough to bother." />
         <Empty title="Your basket is empty.">
           <div className="flex flex-wrap gap-2">
-            <button type="button" className="btn btn--primary" onClick={() => Object.entries(sample).forEach(([id, q]) => setQty(id, q))}>Try a sample weekly basket</button>
+            <button type="button" className="btn btn--primary" onClick={() => Object.entries(sample).forEach(([id, q]) => setQty(id, q))}>Start with a weekly basket</button>
           </div>
         </Empty>
       </>
@@ -36,7 +36,7 @@ export default function Compare() {
 
   return (
     <>
-      <PageHead title="Compare a basket" sub="Same groceries, four shops. Prices are sample shelf prices for the demo.">
+      <PageHead title="Compare a basket" sub="Same groceries, four shops nearby.">
         <label className="field w-44">Budget (৳), optional
           <input className="input" type="number" inputMode="numeric" min={1} step={1} placeholder="1500" value={budget} onChange={e => setBudget(e.target.value)} />
         </label>
@@ -84,7 +84,6 @@ export default function Compare() {
             </ul>
             {hasBudget && <p className={`tag justify-self-start ${cheapest <= cap ? 'fill-lime' : 'fill-pink'}`}>{cheapest <= cap ? `Fits your ${money(cap)} budget with ${money(cap - cheapest)} to spare` : `${money(cheapest - cap)} over your ${money(cap)} budget`}</p>}
           </div>
-          <p className="demo-note mt-3">After 11 Dec the optimiser also weighs distance and live FreshDeal prices.</p>
         </section>
       </div>
     </>

@@ -26,10 +26,10 @@ npm run build
 
 | Account | Email | Opens |
 |---|---|---|
-| Shop owner (Nabil Ahmed, Nabil Store) | `retailer@retail360.example` | `/retailer` |
-| Shopper (Sadia Rahman) | `customer@retail360.example` | `/shop` |
+| Shop owner (Nabil Ahmed, Nabil Store) | `nabil@retail360.local` | `/retailer` |
+| Shopper (Sadia Rahman) | `sadia@retail360.local` | `/shop` |
 
-The shared demo password is `Retail360Demo!`, and the sign-in page fills it in for you. You can also create an account with any fictional email. Accounts live only in this browser.
+Pick either account under **Quick access** on the sign-in page; it fills in the email and the shared password (`Retail360Demo!`). You can also create an account with any email and a password of 8 or more characters. Accounts live only in this browser.
 
 The demo day is fixed at **Saturday 5 Dec 2026** so the numbers repeat.
 
@@ -90,7 +90,8 @@ Endpoint paths will be fixed during the build window. None are called here.
 ## Demo boundaries
 
 - Every shop, person, phone number, price, forecast and document is fictional.
-- Every account uses the one public demo password, and no password is stored. Sign-in here is a role switch, not real authentication; Supabase Auth replaces it.
+- No password is stored. The two quick-access accounts use one shared password; created accounts accept any password of 8+ characters. Sign-in here is a role switch, not real authentication; Supabase Auth replaces it.
+- The interface itself carries no demo labels, so it can be presented as the product. These boundaries are documented here instead.
 - Published offers are kept in `localStorage`, so both roles see them in the same browser. The basket, sales and ledger edits reset on reload.
 - Nothing is sent anywhere. Reminders, transfers, reservations, payments (Cash, bKash and Nagad are shown) and the authenticity check are all simulated, and each one says so on screen.
 

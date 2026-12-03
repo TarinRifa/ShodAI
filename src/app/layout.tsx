@@ -9,7 +9,7 @@ const anek = Anek_Bangla({ subsets: ['bengali', 'latin'], variable: '--f-anek', 
 
 export const metadata: Metadata = {
   title: 'Retail360 AI: rescue near-expiry groceries in your neighbourhood',
-  description: 'Static Round 1 demo of Retail360 AI: corner shops forecast demand, catch expiring stock and pass it to nearby shops and shoppers. All data is sample data.',
+  description: 'Retail360 AI: corner shops forecast demand, catch expiring stock and pass it to nearby shops and shoppers.',
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

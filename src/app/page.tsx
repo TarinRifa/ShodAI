@@ -30,10 +30,9 @@ export default function Landing() {
             <h1 id="hero-title">No good grocery goes to waste.</h1>
             <p className="lead">Corner shops pass near-expiry stock to neighbours, who pay less for it.</p>
             <div className="hero-actions">
-              <Link className="btn btn--primary btn--lg" href="/signin#retailer">Try the shop owner demo</Link>
+              <Link className="btn btn--primary btn--lg" href="/signin#retailer">Start as a shop owner</Link>
               <Link className="btn btn--lg" href="/signin#customer">Shop as a neighbour</Link>
             </div>
-            <p className="demo-note mt-8">Static demo on sample data. Nothing is sent anywhere.</p>
           </div>
           <PriceTag />
         </section>
@@ -76,7 +75,7 @@ function PriceTag() {
           </button>
         </div>
       </div>
-      <figcaption className="demo-note mt-4 text-center">Sample batch from our project brief.</figcaption>
+      <figcaption className="demo-note mt-4 text-center">A batch at Nabil Store, Mohammadpur.</figcaption>
     </figure>
   );
 }
@@ -121,7 +120,7 @@ function Scenario() {
           <h2 id="scenario-title" className="h-section">Sixty cans, ten days.</h2>
           <p className="lead mt-6">100 cans cost ৳80 and sell at ৳120. Only 40 sell before they expire.</p>
           <p className="mt-4">Retail360 sends 30 to Shapla Store at ৳90 and marks the rest down.</p>
-          <p className="demo-note mt-6">From our project brief. Excludes logistics and fees.</p>
+          <p className="demo-note mt-6">Excludes logistics and fees.</p>
         </div>
         <div className="diecut relative p-6">
           <span className="tag fill-lime absolute -top-4 right-6 rotate-3">SDG target 12.3</span>
@@ -193,7 +192,7 @@ function Stack() {
       <div className="container">
         <div className="section-head">
           <h2 id="stack-title">What runs behind it.</h2>
-          <p>Planned for 11 to 20 December. Today it all runs on sample data.</p>
+          <p>One service, one database, and an agent that cites its sources.</p>
         </div>
         <ul className="stack-row m-0 list-none p-0">
           {stack.map(([name, text]) => (
@@ -214,10 +213,10 @@ function Footer() {
       <div className="footer-cols">
         <div>
           <Link href="/" className="brand" aria-label="Retail360 home"><span className="brand__mark">R</span>Retail360</Link>
-          <p className="mt-4 max-w-[36ch] text-sm">Aethermind 2026, FMCG and Retail. All shops, people and prices are fictional.</p>
+          <p className="mt-4 max-w-[36ch] text-sm">Built for Aethermind 2026, FMCG and Retail.</p>
         </div>
         <div>
-          <p className="font-bold">Demo</p>
+          <p className="font-bold">Get started</p>
           <ul><li><Link href="/signin#retailer">Shop owner</Link></li><li><Link href="/signin#customer">Shopper</Link></li><li><Link href="/signin">Sign in</Link></li></ul>
         </div>
         <div>

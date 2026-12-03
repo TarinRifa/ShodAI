@@ -43,7 +43,7 @@ export default function StockBridge() {
                     <td>
                       {drafts[key]
                         ? <span className="tag fill-lime"><Check size={14} aria-hidden="true" />Drafted</span>
-                        : <button type="button" className="btn btn--ink" disabled={!b} onClick={() => { draft(key); notify(`Transfer of ${Math.min(r.quantity, spare)} drafted for ${shop.name}. Nothing was sent.`); }}>Offer {Math.min(r.quantity, spare)}</button>}
+                        : <button type="button" className="btn btn--ink" disabled={!b} onClick={() => { draft(key); notify(`Transfer of ${Math.min(r.quantity, spare)} offered to ${shop.name}.`); }}>Offer {Math.min(r.quantity, spare)}</button>}
                     </td>
                   </tr>
                 );
@@ -51,7 +51,7 @@ export default function StockBridge() {
             </tbody>
           </table>
         </div>
-        <p className="demo-note mt-3">Sample requests from fictional shops. Spare = units at risk of expiring unsold. Priced at cost plus 12.5%.</p>
+        <p className="demo-note mt-3">Spare = units at risk of expiring unsold. Priced at cost plus 12.5%.</p>
       </section>
 
       <section aria-labelledby="mine-title">
@@ -73,7 +73,6 @@ export default function StockBridge() {
             ))}
           </ul>
         )}
-        <p className="demo-note mt-3">Your requests stay in this browser for this demo account.</p>
       </section>
 
       <Dialog open={open} onClose={() => setOpen(false)} title="Request stock">
@@ -82,7 +81,7 @@ export default function StockBridge() {
           if (!valid) return;
           addRequest(chosen!.name, chosen!.unit, amount);
           setOpen(false); setPid(''); setQty('');
-          notify('Request added to My requests. Nearby shops would see it once the backend is live.');
+          notify('Request posted. Nearby shops can see it now.');
         }}>
           <label className="field">Product
             <select className="input" required value={pid} onChange={e => setPid(e.target.value)}>

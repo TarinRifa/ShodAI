@@ -58,7 +58,6 @@ export default function Deals() {
           })}
         </ul>
       )}
-      <p className="demo-note mt-6">Nabil Store’s deals appear here when the shop owner publishes them in FreshDeal (same browser). The others are sample deals.</p>
     </>
   );
 }

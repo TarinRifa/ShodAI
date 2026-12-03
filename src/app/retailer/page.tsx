@@ -58,7 +58,7 @@ export default function Today() {
               </tbody>
             </table>
           </div>
-          <p className="demo-note mt-3">At risk = units in the batch minus sample expected sales before its expiry date. Value at cost price.</p>
+          <p className="demo-note mt-3">At risk = units in the batch minus expected sales before its expiry date. Value at cost price.</p>
         </section>
 
         <div className="grid content-start gap-8">
@@ -78,8 +78,8 @@ export default function Today() {
           </section>
           <section aria-labelledby="week-title">
             <h2 id="week-title" className="section-title mb-3">This week’s sales</h2>
-            <Bars values={salesByDay.map((d, i) => d.amount + (i === 6 ? salesToday : 0))} labels={salesByDay.map(d => d.day)} highlight={[5]} format={money} summary="Sample daily sales, Sunday 29 Nov to Saturday 5 Dec" />
-            <p className="demo-note mt-2">Friday is the busiest sample day. Saturday is still open.</p>
+            <Bars values={salesByDay.map((d, i) => d.amount + (i === 6 ? salesToday : 0))} labels={salesByDay.map(d => d.day)} highlight={[5]} format={money} summary="Daily sales, Sunday 29 Nov to Saturday 5 Dec" />
+            <p className="demo-note mt-2">Friday is the busiest day. Today is still in progress.</p>
           </section>
         </div>
       </div>

@@ -44,24 +44,26 @@ function useDemoState() {
   /** Returns the signed-in account, or an error message. */
   function signIn(email: string, password: string): Account | string {
     const address = email.trim().toLowerCase();
-    if (password !== DEMO_PASSWORD) return 'That is not the demo password. It is shown under the form.';
     const found = [...Object.values(sampleAccounts), ...readJson<unknown[]>(localStorage, KEYS.accounts, []).filter(isAccount)].find(a => a.email === address);
-    if (!found) return 'No demo account uses that email. Create one, or pick a sample account below.';
-    try { sessionStorage.setItem(KEYS.session, JSON.stringify(found)); emit(); return found; } catch { return 'Turn on browser storage to sign in to the demo.'; }
+    if (!found) return 'No account uses that email. Create one, or use quick access.';
+    // shortcut: registered accounts keep no password in this front end, so any 8+ characters open them; Supabase Auth replaces this.
+    const isSample = Object.values(sampleAccounts).some(a => a.email === found.email);
+    if (isSample ? password !== DEMO_PASSWORD : password.length < 8) return 'That password is not right.';
+    try { sessionStorage.setItem(KEYS.session, JSON.stringify(found)); emit(); return found; } catch { return 'Turn on browser storage to sign in.'; }
   }
   function register(name: string, email: string, password: string, role: Role): Account | string {
     const address = email.trim().toLowerCase();
     if (!name.trim()) return 'Add a display name.';
-    if (password !== DEMO_PASSWORD) return 'Use the shared demo password shown under the form.';
+    if (password.length < 8) return 'Use at least 8 characters for the password.';
     const saved = readJson<unknown[]>(localStorage, KEYS.accounts, []).filter(isAccount);
-    if ([...Object.values(sampleAccounts), ...saved].some(a => a.email === address)) return 'That email already has a demo account. Sign in instead.';
+    if ([...Object.values(sampleAccounts), ...saved].some(a => a.email === address)) return 'That email already has an account. Sign in instead.';
     const account: Account = { name: name.trim(), email: address, role };
     try {
       localStorage.setItem(KEYS.accounts, JSON.stringify([...saved, account]));
       sessionStorage.setItem(KEYS.session, JSON.stringify(account));
       emit();
       return account;
-    } catch { return 'Turn on browser storage to create a demo account.'; }
+    } catch { return 'Turn on browser storage to create an account.'; }
   }
   function signOut() { try { sessionStorage.removeItem(KEYS.session); } catch { /* nothing stored */ } emit(); }
 

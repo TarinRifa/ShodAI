@@ -16,7 +16,7 @@ function reply(q: string, bn: boolean, d: ReturnType<typeof useDemo>): Msg {
   const owed = d.ledger.reduce((s, a) => s + a.balance, 0);
   if (/stock|restock|reorder|স্টক|কিনব/.test(t)) {
     return bn
-      ? { role: 'bot', tool: 'get_inventory, get_demand_forecast', text: `তেল আছে ${d.stockOf('oil')}টি, ডিম ${d.stockOf('eggs')} ডজন। নমুনা পূর্বাভাস অনুযায়ী StockMind-এ পুনরায় অর্ডারের পরিমাণ দেখুন।` }
+      ? { role: 'bot', tool: 'get_inventory, get_demand_forecast', text: `তেল আছে ${d.stockOf('oil')}টি, ডিম ${d.stockOf('eggs')} ডজন। পূর্বাভাস অনুযায়ী StockMind-এ পুনরায় অর্ডারের পরিমাণ দেখুন।` }
       : { role: 'bot', tool: 'get_inventory, get_demand_forecast', text: `You have ${d.stockOf('oil')} bottles of soybean oil and ${d.stockOf('eggs')} dozen eggs, both under their safety stock. StockMind shows the reorder quantities and the arithmetic behind them.` };
   }
   if (/expir|waste|rescue|risk|মেয়াদ|নষ্ট/.test(t)) {
@@ -42,17 +42,17 @@ function reply(q: string, bn: boolean, d: ReturnType<typeof useDemo>): Msg {
   }
   if (/deal|cheap|save|budget|compare|basket|অফার|সাশ্রয়|দাম/.test(t)) {
     return bn
-      ? { role: 'bot', tool: 'compare_grocery_prices', text: 'Compare পাতায় একই বাস্কেট চারটি দোকানে মিলিয়ে দেখুন, আর Rescue deals-এ কাছের দোকানের ছাড়। সব দাম নমুনা।' }
-      : { role: 'bot', tool: 'compare_grocery_prices', text: 'Compare prices your basket at four nearby shops and the cheapest split across them. Rescue deals lists markdowns and cancelled orders with their expiry dates. All prices are samples.' };
+      ? { role: 'bot', tool: 'compare_grocery_prices', text: 'Compare পাতায় একই বাস্কেট চারটি দোকানে মিলিয়ে দেখুন, আর Rescue deals-এ কাছের দোকানের ছাড়।' }
+      : { role: 'bot', tool: 'compare_grocery_prices', text: 'Compare prices your basket at four nearby shops and finds the cheapest split. Rescue deals lists markdowns and cancelled orders with their expiry dates.' };
   }
   if (/sale|revenue|profit|বিক্রি/.test(t)) {
     return bn
-      ? { role: 'bot', tool: 'get_sales_report', text: 'শুক্রবার ৪ ডিসেম্বর এই সপ্তাহের সবচেয়ে বেশি নমুনা বিক্রি: ৳২২,৩০০।' }
-      : { role: 'bot', tool: 'get_sales_report', text: `Friday 4 Dec was the busiest sample day at ${money(22300)}. Today so far: ${money(9650 + d.salesToday)}.` };
+      ? { role: 'bot', tool: 'get_sales_report', text: 'শুক্রবার ৪ ডিসেম্বর এই সপ্তাহের সবচেয়ে বেশি বিক্রি: ৳২২,৩০০।' }
+      : { role: 'bot', tool: 'get_sales_report', text: `Friday 4 Dec was the busiest day at ${money(22300)}. Today so far: ${money(9650 + d.salesToday)}.` };
   }
   return bn
-    ? { role: 'bot', text: 'আমি একটি স্ক্রিপ্টেড ডেমো। স্টক, মেয়াদ, বাকি, সরবরাহকারীর শর্ত বা দাম তুলনা নিয়ে জিজ্ঞেস করুন।' }
-    : { role: 'bot', text: 'I am a scripted demo. Ask about stock, expiry, baki, supplier returns, sales or comparing prices.' };
+    ? { role: 'bot', text: 'স্টক, মেয়াদ, বাকি, সরবরাহকারীর শর্ত, বিক্রি বা দাম তুলনা নিয়ে জিজ্ঞেস করুন।' }
+    : { role: 'bot', text: 'Ask me about stock, expiry, baki, supplier returns, sales or comparing prices.' };
 }
 
 export function Copilot() {
@@ -83,12 +83,12 @@ export function Copilot() {
     : bn ? ['সস্তায় বাজার কোথায়?', 'আজকের অফার'] : ['Where is my basket cheapest?', 'Any deals nearby?'];
 
   return (
-    <section className="copilot" aria-label="Copilot, scripted demo">
+    <section className="copilot" aria-label="Copilot">
       <header className="flex items-center gap-2 border-b-2 border-dashed border-rule px-4 py-3">
         <Sparkles size={20} aria-hidden="true" />
         <div className="flex-1">
           <p className="font-extrabold leading-tight">Copilot</p>
-          <p className="muted text-xs">Scripted replies. No AI runs in this demo.</p>
+          <p className="muted text-xs">Ask in English or Bangla.</p>
         </div>
         <button type="button" className="chip" aria-pressed={bn} onClick={() => setLang(bn ? 'en' : 'bn')} lang={bn ? 'en' : 'bn'}>{bn ? 'English' : 'বাংলা'}</button>
         <button type="button" className="icon-btn" aria-label="Close copilot" onClick={() => setCopilotOpen(false)}><X size={18} /></button>

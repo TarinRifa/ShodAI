@@ -8,8 +8,8 @@ export const DEMO_PASSWORD = 'Retail360Demo!';
 export const OWN_SHOP_ID = 'nabil';
 
 export const sampleAccounts: Record<'retailer' | 'customer', Account> = {
-  retailer: { name: 'Nabil Ahmed', email: 'retailer@retail360.example', role: 'retailer' },
-  customer: { name: 'Sadia Rahman', email: 'customer@retail360.example', role: 'customer' },
+  retailer: { name: 'Nabil Ahmed', email: 'nabil@retail360.local', role: 'retailer' },
+  customer: { name: 'Sadia Rahman', email: 'sadia@retail360.local', role: 'customer' },
 };
 
 export const suppliers: Supplier[] = [

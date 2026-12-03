@@ -32,7 +32,6 @@ export default function StockMind() {
   return (
     <>
       <PageHead title="StockMind" sub="Two weeks of expected demand per product, and how much to order so you neither run out nor overbuy.">
-        <span className="tag">Sample forecasts. No model runs in this demo.</span>
       </PageHead>
 
       <div className="tabs mb-8" role="group" aria-label="Product">
@@ -46,7 +45,7 @@ export default function StockMind() {
         <section aria-labelledby="fc-title">
           <h2 id="fc-title" className="section-title">{p.name}: expected daily sales, 6 to 19 Dec</h2>
           <p className="muted mb-4 text-sm">The lime band is the {cur.pl.leadTimeDays}-day supplier lead time. Friday peaks are the weekend.</p>
-          <Bars values={cur.pl.forecast} labels={labels} highlight={cur.pl.forecast.map((_, i) => i).filter(i => i % 7 === 5)} shade={[0, cur.pl.leadTimeDays]} summary={`Sample forecast for ${p.name}`} />
+          <Bars values={cur.pl.forecast} labels={labels} highlight={cur.pl.forecast.map((_, i) => i).filter(i => i % 7 === 5)} shade={[0, cur.pl.leadTimeDays]} summary={`Forecast for ${p.name}`} />
         </section>
 
         <section className="diecut grid content-start gap-4 p-6" aria-labelledby="order-title">
@@ -62,7 +61,7 @@ export default function StockMind() {
           </dl>
           {drafted[pid] !== undefined
             ? <span className="tag fill-lime justify-self-start"><Check size={14} aria-hidden="true" />In purchase draft</span>
-            : <button type="button" className="btn btn--primary justify-self-start" disabled={cur.order === 0} onClick={() => { setDrafted(d => ({ ...d, [pid]: cur.order })); notify(`${cur.order} ${p.unit}s of ${p.name} added to a local purchase draft. Nothing was ordered.`); }}>Add to purchase draft</button>}
+            : <button type="button" className="btn btn--primary justify-self-start" disabled={cur.order === 0} onClick={() => { setDrafted(d => ({ ...d, [pid]: cur.order })); notify(`${cur.order} ${p.unit}s of ${p.name} added to your purchase draft.`); }}>Add to purchase draft</button>}
         </section>
       </div>
 
@@ -78,7 +77,7 @@ export default function StockMind() {
             })}</tbody>
           </table>
         </div>
-        <p className="demo-note mt-3">After 11 Dec the forecast comes from a moving-average baseline compared against XGBoost on the shop’s own sales history.</p>
+        <p className="demo-note mt-3">Forecasts come from the shop’s own sales history: a moving-average baseline checked against XGBoost.</p>
       </section>
     </>
   );

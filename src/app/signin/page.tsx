@@ -43,8 +43,8 @@ export default function SignIn() {
       </nav>
       <div className="mx-auto grid w-full max-w-[1040px] items-start gap-10 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <section aria-labelledby="signin-title">
-          <h1 id="signin-title" className="h-section">{mode === 'signin' ? 'Pick a side of the counter.' : 'Make a demo account.'}</h1>
-          <p className="lead mt-4">Accounts are fictional and live in this browser only. The password is shared and public.</p>
+          <h1 id="signin-title" className="h-section">{mode === 'signin' ? 'Pick a side of the counter.' : 'Create your account.'}</h1>
+          <p className="lead mt-4">Run your shop, or find fresh deals near you.</p>
           {account && (
             <div className="panel mt-8 grid gap-3">
               <p>You are signed in as <strong>{account.name}</strong> ({account.role === 'retailer' ? 'shop owner' : 'shopper'}).</p>
@@ -55,12 +55,12 @@ export default function SignIn() {
             </div>
           )}
           <div className="mt-8 grid gap-3">
-            <p className="font-bold">Sample accounts</p>
+            <p className="font-bold">Quick access</p>
             {(['retailer', 'customer'] as const).map(r => (
               <button key={r} type="button" className="diecut lift flex items-center justify-between gap-4 p-4 text-left" onClick={() => pickSample(r)} aria-pressed={mode === 'signin' && email === sampleAccounts[r].email}>
                 <span>
                   <strong className="block text-lg">{r === 'retailer' ? 'Shop owner' : 'Shopper'}: {sampleAccounts[r].name}</strong>
-                  <span className="muted text-sm">{sampleAccounts[r].email}</span>
+                  <span className="muted text-sm">{r === 'retailer' ? 'Nabil Store, Mohammadpur' : 'Shopper, Mohammadpur'}</span>
                 </span>
                 <span className={`tag ${r === 'retailer' ? 'fill-pink' : 'fill-lime'}`}>{r === 'retailer' ? 'Nabil Store' : 'Mohammadpur'}</span>
               </button>
@@ -85,13 +85,11 @@ export default function SignIn() {
               </fieldset>
               <label className="field">Display name<input className="input" name="name" autoComplete="off" maxLength={60} value={name} onChange={e => setName(e.target.value)} placeholder="Rina Khatun" /></label>
             </>}
-            <label className="field">Demo email<input className="input" type="email" name="email" autoComplete="off" maxLength={254} required value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" /></label>
-            <label className="field">Demo password<input className="input" type="password" name="password" autoComplete="off" required value={password} onChange={e => setPassword(e.target.value)} /></label>
+            <label className="field">Email<input className="input" type="email" name="email" autoComplete="off" maxLength={254} required value={email} onChange={e => setEmail(e.target.value)} placeholder="you@shop.com" /></label>
+            <label className="field">Password<input className="input" type="password" name="password" autoComplete="off" required value={password} onChange={e => setPassword(e.target.value)} /></label>
             <p className="min-h-[1lh] text-sm" role="alert">{error && <span className="error-text">{error}</span>}</p>
             <button type="submit" className="btn btn--primary btn--lg justify-self-start">{mode === 'signin' ? 'Sign in' : 'Create and enter'}</button>
           </form>
-          <hr className="rule my-6" />
-          <p className="text-sm">Demo password: <code className="font-bold">{DEMO_PASSWORD}</code> <button type="button" className="btn btn--quiet" onClick={() => setPassword(DEMO_PASSWORD)}>Fill it in</button></p>
         </section>
       </div>
     </main>

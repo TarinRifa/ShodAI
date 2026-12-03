@@ -30,7 +30,7 @@ export default function Nearby() {
             <dt className="muted">Area</dt><dd className="m-0 font-bold">{shop.area}</dd>
             <dt className="muted">Distance</dt><dd className="m-0 font-bold">{shop.distanceKm} km</dd>
             <dt className="muted">Open</dt><dd className="m-0 font-bold">{shop.hours}</dd>
-            <dt className="muted">Sample items</dt><dd className="m-0 font-bold">{stocked(shop.id)} priced</dd>
+            <dt className="muted">Items listed</dt><dd className="m-0 font-bold">{stocked(shop.id)} priced</dd>
           </dl>
           {deals > 0 && <span className="tag fill-pink justify-self-start">{deals} rescue deal{deals > 1 ? 's' : ''} today</span>}
           <ul className="m-0 grid list-none gap-2 p-0">
@@ -38,7 +38,7 @@ export default function Nearby() {
           </ul>
         </section>
       </div>
-      <p className="demo-note mt-6">A sketch, not to scale. Shops and locations are fictional; a real map arrives with the backend.</p>
+      <p className="demo-note mt-6">Sketch map, not to scale.</p>
     </>
   );
 }

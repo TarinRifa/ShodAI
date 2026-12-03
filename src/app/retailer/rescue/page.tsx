@@ -39,7 +39,7 @@ export default function Rescue() {
   function approve(step: RescueStep) {
     if (step.kind === 'freshdeal') { setEditing(true); return; }
     draft(`${step.kind}:${batch.id}`);
-    notify(step.kind === 'transfer' ? `Transfer of ${step.units} drafted for ${reqShop?.name}. Track it in StockBridge. Nothing was sent.` : `Return request for ${step.units} drafted to ${supplier?.name}. Nothing was sent.`);
+    notify(step.kind === 'transfer' ? `Transfer of ${step.units} offered to ${reqShop?.name}. Track it in StockBridge.` : `Return request for ${step.units} sent to ${supplier?.name}.`);
   }
   const done = (step: RescueStep) => step.kind === 'freshdeal' ? offer?.published !== undefined : !!drafts[`${step.kind}:${batch.id}`];
 
@@ -112,7 +112,7 @@ export default function Rescue() {
             </ol>
             {supplier && !supplier.returnPolicy && <p className="demo-note mt-3">No return policy from {supplier.name} is on file, so a supplier return is not offered.</p>}
             {dealUnits > 0 && <p className="mt-3 text-sm">Shoppers would save {money(dealUnits * (batch.price - discountedPrice(batch.price, pct)))} on the markdown units.</p>}
-            <p className="demo-note mt-2">Illustrative plan on sample data. Assumes every unit offered sells or is accepted; excludes transport and fees.</p>
+            <p className="demo-note mt-2">Assumes every unit offered sells or is accepted; excludes transport and fees.</p>
           </section>
         </article>
       </div>

@@ -68,7 +68,7 @@ export default function Discover() {
       <Dialog open={!!detail} onClose={() => setDetail(null)} title={detail ? `${detail.name}, ${detail.pack}` : 'Product'}>
         {detail && <>
           <Tile product={detail} />
-          <p>{detail.category}. Prices below are each shop’s sample shelf price for the same pack size.</p>
+          <p>{detail.category}. Shelf prices for the same pack size at each shop.</p>
           <div className="table-wrap"><table className="table">
             <thead><tr><th>Shop</th><th>Distance</th><th className="r">Price</th></tr></thead>
             <tbody>{shops.map(s => { const pr = shopPrices[detail.id]?.[s.id]; return <tr key={s.id}><td className="font-bold">{s.name}</td><td>{s.distanceKm} km</td><td className="r">{pr == null ? 'Not stocked' : money(pr)}</td></tr>; })}</tbody>

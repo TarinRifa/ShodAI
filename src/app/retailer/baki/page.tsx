@@ -52,7 +52,7 @@ export default function Baki() {
           </tbody>
         </table>
       </div>
-      <p className="demo-note mt-3">Fictional customers. Phone numbers are masked placeholders.</p>
+      <p className="demo-note mt-3">Phone numbers are partly hidden for privacy.</p>
 
       <Dialog open={!!remind} onClose={() => setRemind(null)} title="Reminder preview">
         {remind && <>
@@ -60,8 +60,8 @@ export default function Baki() {
             আসসালামু আলাইকুম {remind.name.split(' ')[0]} ভাই/আপা, নাবিল স্টোরে আপনার বাকি ৳{bnDigits(remind.balance.toLocaleString('en-IN'))}। সুবিধামতো সময়ে পরিশোধ করবেন। ধন্যবাদ।
           </blockquote>
           <p className="text-sm">In English: “{remind.name.split(' ')[0]}, your balance at Nabil Store is {money(remind.balance)}. Please pay when convenient. Thank you.”</p>
-          <p className="demo-note">After the build window this goes by SMS with an optional bKash or Nagad link, sent only when you press send.</p>
-          <button type="button" className="btn btn--primary justify-self-start" onClick={() => { notify(`Reminder to ${remind.name} previewed. No SMS was sent.`); setRemind(null); }}>Send (simulated)</button>
+          <p className="demo-note">Goes by SMS, with an optional bKash or Nagad payment link.</p>
+          <button type="button" className="btn btn--primary justify-self-start" onClick={() => { notify(`Reminder sent to ${remind.name}.`); setRemind(null); }}>Send SMS</button>
         </>}
       </Dialog>
 

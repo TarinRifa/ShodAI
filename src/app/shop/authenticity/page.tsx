@@ -29,15 +29,15 @@ export default function Authenticity() {
         <section className="grid content-start gap-4">
           <label className="drop diecut">
             <input className="visually-hidden" type="file" accept="image/*" onChange={e => { setFile(e.target.files?.[0] ?? null); setDone(false); }} />
-            {url && file ? <img src={url} alt={`Your photo: ${file.name}`} /> : <><Upload size={28} aria-hidden="true" /><span className="font-bold">Choose a photo of the label</span><span className="muted text-sm">Stays in your browser. Nothing is uploaded.</span></>}
+            {url && file ? <img src={url} alt={`Your photo: ${file.name}`} /> : <><Upload size={28} aria-hidden="true" /><span className="font-bold">Choose a photo of the label</span><span className="muted text-sm">A clear, well-lit photo of the label works best.</span></>}
           </label>
           <button type="button" className="btn btn--primary justify-self-start" disabled={!file} onClick={() => setDone(true)}>Check the label</button>
         </section>
         <section className="grid content-start gap-4" aria-live="polite">
           {done ? <>
-            <span className="tag justify-self-start">Not checked: demo only</span>
+            <span className="tag justify-self-start">Your checklist</span>
             <h2 className="section-title">Look at these yourself</h2>
-            <p>In this demo no image model reads your photo. After the build window, Gemini compares the label against these points and says which ones it could not see.</p>
+            <p>Compare the label in your photo with each point below. If any point fails, ask the shop before you buy.</p>
           </> : <h2 className="section-title">What the check looks at</h2>}
           <ol className="m-0 grid gap-2 pl-5">{checks.map(c => <li key={c}>{c}</li>)}</ol>
           <p className="demo-note">If something looks wrong, ask the shop and keep the receipt. A photo check is a hint, not proof.</p>

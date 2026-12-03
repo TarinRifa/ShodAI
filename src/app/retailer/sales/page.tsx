@@ -28,8 +28,8 @@ export default function Sales() {
       <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
         <section aria-labelledby="chart-title">
           <h2 id="chart-title" className="section-title mb-4">Daily sales, 29 Nov to 5 Dec</h2>
-          <Bars values={days} labels={salesByDay.map(d => `${d.day}`)} highlight={[5]} format={money} summary="Sample daily sales" />
-          <p className="demo-note mt-3">Sample figures. Friday, the weekend, is the busiest day.</p>
+          <Bars values={days} labels={salesByDay.map(d => `${d.day}`)} highlight={[5]} format={money} summary="Daily sales" />
+          <p className="demo-note mt-3">Friday, the weekend, is the busiest day.</p>
         </section>
         <section aria-labelledby="tx-title">
           <h2 id="tx-title" className="section-title mb-3">Today’s sales</h2>

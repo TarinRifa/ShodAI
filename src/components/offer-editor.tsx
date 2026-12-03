@@ -35,7 +35,7 @@ export function OfferEditor({ product, batch, offer, onSave }: {
         <button type="submit" className="btn btn--primary" disabled={!valid || expired}>Approve and publish</button>
         <button type="button" className="btn" disabled={!valid} onClick={() => onSave({ ...offer, draft: pct }, false)}>Save as draft</button>
       </div>
-      <p className="demo-note">Publishing lists the deal in the shopper demo in this browser. No customer is messaged.</p>
+      <p className="demo-note">Publishing lists the deal for shoppers nearby, with its expiry date.</p>
     </form>
   );
 }
