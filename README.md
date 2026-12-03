@@ -1,6 +1,8 @@
-# Retail360 — Frontend prototype
+# Retail360 AI: frontend v2 (static demo)
 
-A responsive, frontend-only neighborhood retail concept, built from the supplied Retail360 AI brief. Forest green, ivory surfaces, botanical details, and real Unsplash photography give the workspace a cohesive retail identity.
+Retail360 AI helps neighbourhood grocery shops in Bangladesh stop near-expiry stock from going to waste, and lets budget shoppers nearby buy it for less. The loop is **Predict → Prevent → Redistribute → Recover**.
+
+This branch (`frontend-v2`) is a second, independent frontend for the Aethermind 2026 preliminary round (Daily Goods (FMCG) and Retail). It keeps the features and workflow of the first demo on `main` but is a new build. Every screen runs on sample data in the browser. As the rulebook requires before 11 Dec 2026, there is no backend, database, API integration or AI model.
 
 ## Run
 
@@ -9,49 +11,118 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. To validate and export static files:
+Open http://localhost:3000.
 
 ```powershell
 npm run typecheck
+npm run check:logic
 npm run build
-npm run export:preview
 ```
 
-The production frontend is exported to `out/`. There are no API routes, backend, secrets, or databases.
+- `check:logic` runs assert-based checks on the rescue and basket arithmetic in `src/lib/logic.ts`. One case is the brief's condensed-milk example, which recovers ৳5,400.
+- `build` writes a static export to `.next-retail360/` (the `distDir` in `next.config.mjs`), which can be served by any static host.
 
-For a server-free review, double-click `Retail360-preview.html`. It bundles the same React interface, icons, and compiled styles into a single file; photos and fonts still require internet access.
+## Try it
 
-## Explore
+| Account | Email | Opens |
+|---|---|---|
+| Shop owner (Nabil Ahmed, Nabil Store) | `retailer@retail360.example` | `/retailer` |
+| Shopper (Sadia Rahman) | `customer@retail360.example` | `/shop` |
 
-- Start on the public homepage. Choose **Sign in** and select either sample account, or create a demo account with a fictional email and choose **Customer** or **Retailer**.
-- Sample emails are `retailer@retail360.example` and `customer@retail360.example`. The shared password is `Retail360Demo!`. Sign out to select a different account.
-- In **Retail Rescue**, open **Review FreshDeal**, enter a discount, and compare the updated customer price with the regular price. **Save draft** keeps the edit private to the retailer view. **Approve & publish demo** lists the offer in the customer view when you switch accounts in the same browser.
-- In **StockBridge**, use **Create stock request** to add a product and quantity to **My Requests**. Requests are stored in this browser per demo retailer account. The nearby retailers’ requests are sample listings.
-- **Retailer:** overview, inventory search/category filters, product entry, sample sales, CSV export, StockMind demand illustrations, expiry recovery, FreshDeal drafts, StockBridge transfer drafts, Smart Baki, and supplier knowledge.
-- **Shopper:** product discovery, product detail dialogs, favorites, category/search filters, editable basket, sample shop comparison, illustrative nearby-shop map, FreshDeals, and packaging-upload demonstration.
-- **Demo copilot:** scripted English and Bangla replies about stock, sales, credit, suppliers, expiry, and savings. No AI service is called. User input does not leave the browser.
-- **Mobile:** collapsible navigation, responsive cards and tables, accessible dialog focus trapping, reduced-motion support, and keyboard controls.
+The shared demo password is `Retail360Demo!`, and the sign-in page fills it in for you. You can also create an account with any fictional email. Accounts live only in this browser.
+
+The demo day is fixed at **Saturday 5 Dec 2026** so the numbers repeat.
+
+A good path through the demo:
+
+1. **Shop owner → Today.** 137 units could expire unsold.
+2. **Retail Rescue.** Condensed milk: 100 in the batch, 40 expected sales, 60 at risk. The plan sends 30 to Shapla Store, which asked for them, and marks the other 30 down. It recovers ৳5,400.
+3. **FreshDeal.** Approve a markdown. The pink sticker lands on the batch.
+4. Sign out, then sign in as the **shopper → Rescue deals**. The same markdown is listed with its expiry date. Reserve one and open the basket.
+5. **Compare** a basket across four shops, and **Ask the copilot** a question in English or Bangla.
+
+## Screens
+
+**Shop owner (`/retailer`)**
+
+- Today
+- Inventory: batches, search in English or Bangla, add product, record a sale, CSV export.
+- Sales
+- StockMind: 14-day forecast and reorder size.
+- Retail Rescue
+- FreshDeal
+- StockBridge: nearby shops' requests and yours.
+- Smart Baki: credit khata, Bangla reminder preview, partial payments.
+- Knowledge hub: supplier terms with page citations.
+
+**Shopper (`/shop`)**
+
+- Discover
+- Compare: one basket priced at each shop, plus the cheapest split.
+- Rescue deals: FreshDeal markdowns and cancelled-order rescue.
+- Nearby: sketch map.
+- Authenticity: label photo checklist.
+- Basket, with a checkout preview.
+
+**Both sides:** a scripted copilot in English and Bangla. Each reply names the agent tool the real copilot would call.
+
+## Where the backend plugs in
+
+The types in `src/lib/types.ts` follow the data model in our architecture brief:
+
+- products and batches, each batch with its own expiry date;
+- shops, suppliers with return policies, offers, stock requests, the credit ledger, and rescue deals.
+
+All sample data sits in one file, `src/lib/mock-data.ts`, and all state in one provider, `src/lib/store.tsx`. After 11 Dec those two files are swapped for calls to the planned FastAPI service (Supabase Postgres with pgvector). The screens stay as they are.
+
+| Screen | Reads / writes today | Planned copilot tool |
+|---|---|---|
+| Inventory, Today | `products`, `batches`, `recordSale` | `get_inventory` |
+| StockMind | `planning` forecasts | `get_demand_forecast` |
+| Retail Rescue, FreshDeal | `rescuePlan()`, `offers`, `saveOffer` | `get_expiry_risks` |
+| Sales | `salesByDay`, `salesLog` | `get_sales_report` |
+| Smart Baki | `ledger`, `recordPayment` | `get_credit_balance` |
+| Knowledge hub | `knowledgeDocs` | `search_knowledge_base` |
+| Compare | `compareBasket()`, `shopPrices` | `compare_grocery_prices` |
+
+Endpoint paths will be fixed during the build window. None are called here.
 
 ## Demo boundaries
 
-Every product, amount, price, shop, forecast, notification, credit indicator, and assistant response is illustrative. Demo account profiles are saved in local browser storage, and sign-in lasts for the browser tab session. The shared password is public, and email verification is simulated. Workspace edits reset on refresh. Orders, payments, reminders, transfers, offers, and packaging checks are local simulations.
+- Every shop, person, phone number, price, forecast and document is fictional.
+- Every account uses the one public demo password, and no password is stored. Sign-in here is a role switch, not real authentication; Supabase Auth replaces it.
+- Published offers are kept in `localStorage`, so both roles see them in the same browser. The basket, sales and ledger edits reset on reload.
+- Nothing is sent anywhere. Reminders, transfers, reservations, payments (Cash, bKash and Nagad are shown) and the authenticity check are all simulated, and each one says so on screen.
 
-The displayed business day is fixed at December 3, 2026 for repeatable demos. Comparisons use the same catalog basket with fixed multipliers for fictional shops, excluding delivery fees. Product photography is illustrative and does not certify a specific product or store.
+## Design
+
+Theme: **Sticker**.
+
+- **Colours:** warm paper, ink, one hot-pink accent and lime.
+- **Product tiles:** typographic Bangla price tags stand in for stock photos.
+- **Signature element:** the markdown sticker a shop owner stamps on an at-risk batch, which shoppers then see.
+- **Fonts:** Bowlby One SC for display, Sofia Sans for body text, Anek Bangla for Bangla.
+
+## Tools and AI disclosure
+
+- **Built with:** Next.js 16 (App Router, static export), React 19, TypeScript, Tailwind CSS 4 (layout utilities only), lucide-react icons.
+- **Fonts:** Google Fonts via `next/font`, all under the SIL Open Font License.
+- **AI coding assistant:** Claude Code (Anthropic) wrote this frontend, guided by the team's brief.
+- **Design skill:** the Hallmark design skill set the theme and ran the design lint.
+- **No AI-generated images are used.**
+- **No external APIs are called.**
 
 ## Structure
 
 ```text
-src/app/page.tsx          Main workspace and demo interactions
-src/components/public-home.tsx  Homepage and demo account forms
-src/app/public-home.css    Homepage and account form styles
-src/app/globals.css       Design system and responsive layouts
-src/app/layout.tsx        Metadata and root document
-src/data/demo.ts          Typed sample catalog, ledger, image sources
-IMAGE_CREDITS.md           Photography sources
+src/app/page.tsx              Landing page
+src/app/signin/               Sign in / create account
+src/app/retailer/*            Shop owner workspace (9 screens)
+src/app/shop/*                Shopper side (5 screens)
+src/components/               Shell, dialogs, copilot, chart, offer editor
+src/lib/types.ts              Domain types (backend contract)
+src/lib/mock-data.ts          All sample data
+src/lib/logic.ts              Pure rescue, pricing and basket logic
+src/lib/store.tsx             Demo state (session, offers, basket, ledger)
+scripts/check-logic.mjs       Logic self-check
 ```
-
-Stack: Next.js App Router, React, TypeScript, Tailwind CSS, Lucide icons. Fonts load from Google Fonts with local fallbacks. Photos load directly from Unsplash and require internet. No shadcn components were needed for this custom interface.
-
-## Review next
-
-Try signing in as a retailer first, then sign out and try the customer account.
