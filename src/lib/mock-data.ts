@@ -1,6 +1,7 @@
 // Every record here is fictional sample data for the Round 1 static demo.
 // No shop, supplier, person, price or forecast is real.
 import type { Account, Batch, KnowledgeDoc, LedgerAccount, NearbyRequest, Planning, Product, RescueDeal, Sale, Shop, Supplier } from './types';
+import { areaCenters, distanceKm, matchArea, searchRadiusKm, shopLocations } from './locations';
 
 /** Fixed business day so the demo is repeatable. 5 Dec 2026 is a Saturday. */
 export const DEMO_TODAY = '2026-12-05';
@@ -108,6 +109,20 @@ export const nearbyRequests: NearbyRequest[] = [
   { id: 'nr-3', shopId: 'bhaibhai', productId: 'biscuit', quantity: 15 },
   { id: 'nr-4', shopId: 'karim', productId: 'juice', quantity: 12 },
 ];
+
+export function requestsNearShop(account: Account | null) {
+  const profile = account?.shop;
+  const area = matchArea(profile?.area);
+  const origin = profile?.location ?? (area && areaCenters[area]);
+  if (!origin) return [];
+  return nearbyRequests.flatMap(request => {
+    const shop = shops.find(item => item.id === request.shopId);
+    const location = shopLocations[request.shopId];
+    if (!shop || !location) return [];
+    const distance = distanceKm(origin, location);
+    return distance <= searchRadiusKm ? [{ ...request, shop, distance }] : [];
+  }).sort((first, second) => first.distance - second.distance);
+}
 
 /** Sample rescue offers from other fictional shops, shown to customers beside the retailer's own published deals. */
 export const otherDeals: RescueDeal[] = [

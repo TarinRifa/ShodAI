@@ -3,14 +3,16 @@
 // Demo state for the static prototype. What persists, and where:
 // - sign-in: sessionStorage (this tab); registered demo accounts: localStorage
 // - FreshDeal offers: localStorage, shared by both roles so a published deal shows to shoppers
-// - StockBridge requests: localStorage, per account
+// - StockBridge requests and StockMind and StockBridge drafts: localStorage, per account
 // - everything else (stock, sales, ledger, basket): memory, reset on refresh
 // After Dec 11 these actions become calls to the FastAPI service; the screens keep the same shapes.
+import { useLanguage } from '@/components/language';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { batches as seedBatches, DEMO_PASSWORD, ledger as seedLedger, products as seedProducts, sampleAccounts } from './mock-data';
-import { accountError, isDiscount } from './logic';
+import { batches as seedBatches, DEMO_PASSWORD, DEMO_TODAY, ledger as seedLedger, OWN_SHOP_ID, products as seedProducts, sampleAccounts } from './mock-data';
+import { accountError, atRisk, isDiscount } from './logic';
+import { isCoordinates } from './locations';
 import { shopTypes } from './types';
-import type { Account, Batch, Category, LedgerAccount, Offers, OfferState, Product, Sale, ShopProfile, StockRequest } from './types';
+import type { Account, Batch, Category, LedgerAccount, Offers, OfferState, Product, PurchaseDraft, Sale, ShopProfile, StockRequest, TransferDraft } from './types';
 
 const KEYS = { accounts: 'shodai.v2.accounts', session: 'shodai.v2.session', offers: 'shodai.v2.offers', requests: 'shodai.v2.requests.' };
 const CHANGED = 'shodai:changed';
@@ -19,7 +21,7 @@ function readJson<T>(storage: Storage | undefined, key: string, fallback: T): T 
   try { return JSON.parse(storage?.getItem(key) ?? 'null') ?? fallback; } catch { return fallback; }
 }
 const str = (v: unknown) => typeof v === 'string';
-const isShop = (v: unknown): v is ShopProfile => !!v && typeof v === 'object' && ['name', 'area', 'address', 'hours', 'licence'].every(k => str((v as Record<string, unknown>)[k])) && (shopTypes as readonly unknown[]).includes((v as ShopProfile).type);
+const isShop = (v: unknown): v is ShopProfile => !!v && typeof v === 'object' && ['name', 'area', 'address', 'hours', 'licence'].every(k => str((v as Record<string, unknown>)[k])) && (shopTypes as readonly unknown[]).includes((v as ShopProfile).type) && ((v as ShopProfile).location === undefined || isCoordinates((v as ShopProfile).location));
 const isAccount = (v: unknown): v is Account => {
   if (!v || typeof v !== 'object') return false;
   const a = v as Account;
@@ -44,11 +46,49 @@ const Ctx = createContext<Store | null>(null);
 
 const savedAccounts = () => readJson<unknown[]>(localStorage, KEYS.accounts, []).filter(isAccount);
 
+function readList<T>(raw: string, valid: (item: unknown) => item is T): T[] {
+  try {
+    const data: unknown = JSON.parse(raw || '[]');
+    return Array.isArray(data) ? data.filter(valid) : [];
+  } catch { return []; }
+}
+
+function useDraftList<T>(key: string, valid: (item: unknown) => item is T) {
+  const raw = useSyncExternalStore(subscribe, snapshot('local', key), () => '');
+  const rows = useMemo(() => readList(raw, valid), [raw, valid]);
+  function update(edit: (rows: T[]) => T[]) {
+    try {
+      localStorage.setItem(key, JSON.stringify(edit(readList(localStorage.getItem(key) ?? '', valid))));
+      emit();
+      return true;
+    } catch { return false; }
+  }
+  return [rows, update] as const;
+}
+
+function isPurchaseDraft(value: unknown): value is PurchaseDraft {
+  if (!value || typeof value !== 'object') return false;
+  const row = value as PurchaseDraft;
+  return str(row.productId) && Number.isSafeInteger(row.quantity) && row.quantity > 0 && Number.isFinite(row.unitCost) && row.unitCost >= 0;
+}
+
+function isTransferDraft(value: unknown): value is TransferDraft {
+  if (!value || typeof value !== 'object') return false;
+  const row = value as TransferDraft;
+  return [row.id, row.batchId, row.shopId, row.productName].every(str) &&
+    Number.isSafeInteger(row.quantity) && row.quantity > 0 && Number.isFinite(row.unitPrice) && row.unitPrice >= 0;
+}
+
 function useDemoState() {
   // Session. `ready` is false during prerender and the first client paint, so guards never redirect early.
   const ready = useSyncExternalStore(subscribe, () => true, () => false);
   const sessionRaw = useSyncExternalStore(subscribe, snapshot('session', KEYS.session), () => '');
   const account = useMemo(() => { try { const p: unknown = JSON.parse(sessionRaw || 'null'); return isAccount(p) ? p : null; } catch { return null; } }, [sessionRaw]);
+  const accountsRaw = useSyncExternalStore(subscribe, snapshot('local', KEYS.accounts), () => '');
+  const shopProfiles = useMemo(() => {
+    const retailers = readList(accountsRaw, isAccount).filter(a => a.role === 'retailer' && a.shop);
+    return retailers.map(({ email, shop }) => ({ id: email === sampleAccounts.retailer.email ? OWN_SHOP_ID : `local-${email}`, shop: shop! }));
+  }, [accountsRaw]);
 
   /** Returns the signed-in account, or an error message. */
   function signIn(email: string, password: string): Account | string {
@@ -119,10 +159,17 @@ function useDemoState() {
     setSalesLog(l => [{ id: `S-${1049 + l.length}`, time: 'Just now', items: `${name} ×${qty}`, amount: revenue, method: 'Cash' }, ...l]);
     return null;
   }
-  function addProduct(input: { name: string; category: Category; pack: string; unit: string; qty: number; costPrice: number; price: number; expiresOn: string }) {
+  function addProduct(input: { name: string; photo?: string; category: Category; pack: string; unit: string; qty: number; costPrice: number; price: number; expiresOn: string }) {
     const id = `new-${Date.now()}`;
-    setProducts(ps => [...ps, { id, name: input.name, nameBn: '', pack: input.pack, unit: input.unit, category: input.category, supplierId: 'harvest' }]);
+    setProducts(ps => [...ps, { id, name: input.name, photo: input.photo, nameBn: '', pack: input.pack, unit: input.unit, category: input.category, supplierId: 'harvest' }]);
     setBatches(bs => [...bs, { id: `b-${id}`, productId: id, qty: input.qty, costPrice: input.costPrice, price: input.price, receivedOn: '2026-12-05', expiresOn: input.expiresOn, expectedSalesBeforeExpiry: input.qty }]);
+  }
+
+  function addStock(productId: string, input: Pick<Batch, 'qty' | 'costPrice' | 'price' | 'expiresOn'>) {
+    if (!products.some(p => p.id === productId) || ![input.qty, input.costPrice, input.price].every(n => Number.isSafeInteger(n) && n > 0 && n <= 100000) || !/^\d{4}-\d{2}-\d{2}$/.test(input.expiresOn) || input.expiresOn < DEMO_TODAY) return false;
+    const id = crypto.randomUUID();
+    setBatches(bs => [...bs, { ...input, id, productId, receivedOn: DEMO_TODAY, expectedSalesBeforeExpiry: input.qty }]);
+    return true;
   }
 
   // FreshDeal offers (localStorage, shared across roles).
@@ -153,13 +200,40 @@ function useDemoState() {
       return Array.isArray(d) ? d.filter((r): r is StockRequest => r && typeof r.id === 'string' && typeof r.productName === 'string' && typeof r.quantity === 'number' && (r.status === 'open' || r.status === 'cancelled')) : [];
     } catch { return []; }
   }, [reqRaw]);
-  function saveRequests(next: StockRequest[]) { try { localStorage.setItem(reqKey, JSON.stringify(next)); emit(); } catch { /* storage off: request not kept */ } }
+  function saveRequests(next: StockRequest[]) { try { localStorage.setItem(reqKey, JSON.stringify(next)); emit(); return true; } catch { return false; } }
   const addRequest = (productName: string, unit: string, quantity: number) => saveRequests([{ id: crypto.randomUUID?.() ?? String(Date.now()), productName, unit, quantity, status: 'open' }, ...requests]);
   const cancelRequest = (id: string) => saveRequests(requests.map(r => r.id === id ? { ...r, status: 'cancelled' } : r));
 
   // Recovery actions drafted in this session (memory).
   const [drafts, setDrafts] = useState<Record<string, true>>({});
   const draft = (key: string) => setDrafts(d => ({ ...d, [key]: true }));
+
+  const [purchaseDrafts, updatePurchases] = useDraftList(`shodai.v2.purchases.${account?.email ?? 'none'}`, isPurchaseDraft);
+  const [transferDrafts, updateTransfers] = useDraftList(`shodai.v2.transfers.${account?.email ?? 'none'}`, isTransferDraft);
+
+  function savePurchase(row: PurchaseDraft) {
+    if (account?.role !== 'retailer' || !isPurchaseDraft(row)) return false;
+    return updatePurchases(rows => rows.some(item => item.productId === row.productId)
+      ? rows.map(item => item.productId === row.productId ? row : item)
+      : [...rows, row]);
+  }
+
+  const removePurchase = (productId: string) => updatePurchases(rows => rows.filter(row => row.productId !== productId));
+
+  function saveTransfer(row: TransferDraft) {
+    const batch = batches.find(item => item.id === row.batchId);
+    if (account?.role !== 'retailer' || !batch || !isTransferDraft(row)) return false;
+    let added = false;
+    const saved = updateTransfers(rows => {
+      const reserved = rows.filter(item => item.batchId === row.batchId).reduce((total, item) => total + item.quantity, 0);
+      if (rows.some(item => item.id === row.id) || row.quantity > atRisk(batch) - reserved) return rows;
+      added = true;
+      return [...rows, row];
+    });
+    return saved && added;
+  }
+
+  const removeTransfer = (id: string) => updateTransfers(rows => rows.filter(row => row.id !== id));
 
   // Smart Baki (memory).
   const [ledger, setLedger] = useState<LedgerAccount[]>(seedLedger);
@@ -186,17 +260,17 @@ function useDemoState() {
   // UI.
   const [toast, setToast] = useState('');
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 4500); return () => clearTimeout(t); }, [toast]);
-  const [lang, setLang] = useState<'en' | 'bn'>('en');
+  const { language: lang, change: setLang } = useLanguage();
   const [copilotOpen, setCopilotOpen] = useState(false);
   const [copilotPrompt, setCopilotPrompt] = useState<string | null>(null);
   const askCopilot = (prompt?: string) => { setCopilotOpen(true); setCopilotPrompt(prompt ?? null); };
 
   return {
-    ready, account, signIn, register, updateProfile, signOut,
-    products, batches, stockOf, recordSale, addProduct, salesToday, salesLog,
+    ready, account, signIn, register, updateProfile, signOut, shopProfiles,
+    products, batches, stockOf, recordSale, addProduct, addStock, salesToday, salesLog,
     offers: offersFallback ?? offers, saveOffer,
     requests, addRequest, cancelRequest,
-    drafts, draft,
+    drafts, draft, purchaseDrafts, savePurchase, removePurchase, transferDrafts, saveTransfer, removeTransfer,
     ledger, recordPayment,
     cart, setQty, dealLines, addDeal, removeDeal, favorites, toggleFavorite,
     toast, notify: setToast, lang, setLang,

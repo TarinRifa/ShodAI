@@ -6,7 +6,8 @@ export type Role = 'retailer' | 'customer';
 export const shopTypes = ['Grocery', 'Pharmacy', 'Super shop', 'General store'] as const;
 export type ShopType = (typeof shopTypes)[number];
 /** What a shop owner registers about their shop; the backend's `shops` row. */
-export type ShopProfile = { name: string; type: ShopType; area: string; address: string; hours: string; licence: string };
+export type Coordinates = { lat: number; lng: number };
+export type ShopProfile = { name: string; type: ShopType; area: string; address: string; hours: string; licence: string; location?: Coordinates };
 export type Account = { name: string; email: string; role: Role; phone?: string; area?: string; shop?: ShopProfile };
 
 export type Category = 'Staples' | 'Dairy & eggs' | 'Bakery & snacks' | 'Vegetables' | 'Fruit' | 'Drinks';
@@ -23,6 +24,7 @@ export type Supplier = {
 export type KnowledgeDoc = { id: string; title: string; supplierId: string | null; page: number; excerpt: string };
 
 export type Product = {
+  photo?: string;
   id: string;
   name: string;
   nameBn: string;
@@ -60,6 +62,8 @@ export type Offers = Record<string, OfferState>; // keyed by batch id
 export type StockRequest = { id: string; productName: string; unit: string; quantity: number; status: 'open' | 'cancelled' };
 
 export type NearbyRequest = { id: string; shopId: string; productId: string; quantity: number };
+export type PurchaseDraft = { productId: string; quantity: number; unitCost: number };
+export type TransferDraft = { id: string; batchId: string; shopId: string; productName: string; quantity: number; unitPrice: number };
 
 export type LedgerAccount = { id: string; name: string; phone: string; balance: number; due: string; lastPayment: string };
 
