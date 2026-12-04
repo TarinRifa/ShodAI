@@ -4,17 +4,17 @@ import type { Account, Batch, KnowledgeDoc, LedgerAccount, NearbyRequest, Planni
 
 /** Fixed business day so the demo is repeatable. 5 Dec 2026 is a Saturday. */
 export const DEMO_TODAY = '2026-12-05';
-export const DEMO_PASSWORD = 'Retail360Demo!';
+export const DEMO_PASSWORD = 'ShodAIDemo!';
 export const OWN_SHOP_ID = 'nabil';
 /** Area suggestions for sign-up; any area can be typed. */
 export const dhakaAreas = ['Mohammadpur', 'Dhanmondi', 'Lalmatia', 'Shyamoli', 'Adabor', 'Mirpur', 'Farmgate', 'Tejgaon', 'Banani', 'Gulshan', 'Uttara', 'Old Dhaka'];
 
 export const sampleAccounts: Record<'retailer' | 'customer', Account> = {
   retailer: {
-    name: 'Nabil Ahmed', email: 'nabil@retail360.local', role: 'retailer', phone: '01700-000101', area: 'Mohammadpur',
+    name: 'Nabil Ahmed', email: 'nabil@shodai.local', role: 'retailer', phone: '01700-000101', area: 'Mohammadpur',
     shop: { name: 'Nabil Store', type: 'Grocery', area: 'Mohammadpur', address: 'House 12, Road 3, Block C, Mohammadpur, Dhaka 1207', hours: '7 am – 11 pm', licence: '' },
   },
-  customer: { name: 'Sadia Rahman', email: 'sadia@retail360.local', role: 'customer', phone: '01800-000202', area: 'Mohammadpur' },
+  customer: { name: 'Sadia Rahman', email: 'sadia@shodai.local', role: 'customer', phone: '01800-000202', area: 'Mohammadpur' },
 };
 
 export const suppliers: Supplier[] = [

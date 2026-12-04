@@ -27,7 +27,7 @@ export default function Inventory() {
     const lines = ['Product,Pack,Category,Batch,Quantity,Cost (BDT),Price (BDT),Expires'];
     for (const b of batches) { const p = products.find(x => x.id === b.productId)!; lines.push([p.name, p.pack, p.category, b.id, b.qty, b.costPrice, b.price, b.expiresOn].join(',')); }
     const url = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
-    const a = document.createElement('a'); a.href = url; a.download = 'retail360-inventory.csv'; a.click(); URL.revokeObjectURL(url);
+    const a = document.createElement('a'); a.href = url; a.download = 'shodai-inventory.csv'; a.click(); URL.revokeObjectURL(url);
     notify('Inventory exported as CSV.');
   }
 

@@ -73,7 +73,7 @@ export function RetailerShell({ children }: { children: React.ReactNode }) {
     <div className="shell">
       <a className="skip" href="#main">Skip to content</a>
       <aside className="sidebar" data-open={open} aria-label="Workspace">
-        <Link href="/retailer" className="brand mb-2 px-2" aria-label="Retail360 workspace home"><span className="brand__mark">R</span>Retail360</Link>
+        <Link href="/retailer" className="brand mb-2 px-2" aria-label="ShodAI workspace home"><span className="brand__mark">S</span>ShodAI</Link>
         <nav className="grid gap-1" aria-label="Workspace sections">
           {retailerNav.map((n, i) => (
             <div key={n.href} className="contents">
@@ -132,7 +132,7 @@ export function ShopShell({ children }: { children: React.ReactNode }) {
     <div className="shell">
       <a className="skip" href="#main">Skip to content</a>
       <header className="topbar flex-wrap gap-y-0 py-2">
-        <Link href="/shop" className="brand mr-4" aria-label="Retail360 shop home"><span className="brand__mark">R</span><span className="max-sm:hidden">Retail360</span></Link>
+        <Link href="/shop" className="brand mr-4" aria-label="ShodAI shop home"><span className="brand__mark">S</span><span className="max-sm:hidden">ShodAI</span></Link>
         <nav className="tabs order-3 w-full md:order-none md:w-auto" aria-label="Shop sections">
           {shopNav.map(n => <Link key={n.href} className="tab" href={n.href} aria-current={path === n.href ? 'page' : undefined}><n.icon size={16} aria-hidden="true" />{n.label}</Link>)}
         </nav>

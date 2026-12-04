@@ -8,8 +8,8 @@ const manrope = Manrope({ subsets: ['latin'], variable: '--f-manrope', display: 
 const hind = Hind_Siliguri({ weight: ['400', '500', '600'], subsets: ['bengali', 'latin'], variable: '--f-hind', display: 'swap' });
 
 export const metadata: Metadata = {
-  title: 'Retail360 AI: rescue near-expiry groceries in your neighbourhood',
-  description: 'Retail360 AI: corner shops forecast demand, catch expiring stock and pass it to nearby shops and shoppers.',
+  title: 'ShodAI: rescue near-expiry groceries in your neighbourhood',
+  description: 'ShodAI: corner shops forecast demand, catch expiring stock and pass it to nearby shops and shoppers.',
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

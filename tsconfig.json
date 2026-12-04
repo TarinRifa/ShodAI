@@ -34,8 +34,8 @@
     "**/*.tsx",
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts",
-    ".next-retail360/types/**/*.ts",
-    ".next-retail360/dev/types/**/*.ts"
+    ".next-shodai/types/**/*.ts",
+    ".next-shodai/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

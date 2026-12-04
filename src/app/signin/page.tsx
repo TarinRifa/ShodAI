@@ -15,7 +15,7 @@ const homeFor = (role: Role) => (role === 'retailer' ? '/retailer' : '/shop');
 
 const heading = {
   signin: ['Welcome back to the counter.', 'Sign in to your shop or your basket.'],
-  retailer: ['Bring your shop to Retail360.', 'Tell us about your shop. Nearby shoppers and shops see its name, area and hours.'],
+  retailer: ['Bring your shop to ShodAI.', 'Tell us about your shop. Nearby shoppers and shops see its name, area and hours.'],
   customer: ['Fresh deals, next door.', 'Compare prices at nearby shops and catch markdowns before they expire.'],
 } as const;
 
@@ -64,7 +64,7 @@ export default function SignIn() {
     <div className="auth">
       <aside className="auth__side on-night">
         <PhotoBackdrop />
-        <Link href="/" className="brand" aria-label="Retail360 home"><span className="brand__mark">R</span>Retail360</Link>
+        <Link href="/" className="brand" aria-label="ShodAI home"><span className="brand__mark">S</span>ShodAI</Link>
         <div>
           <h1 key={title} className="motion-safe:animate-[rise_var(--dur-long)_var(--ease-out)_both]">{title}</h1>
           <p className="lead">{lead}</p>

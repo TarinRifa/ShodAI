@@ -34,7 +34,7 @@ export default function Landing() {
         <PhotoBackdrop captions />
         <div className="container">
           <nav className="site-nav" aria-label="Site">
-            <Link href="/" className="brand" aria-label="Retail360 home"><span className="brand__mark">R</span>Retail360</Link>
+            <Link href="/" className="brand" aria-label="ShodAI home"><span className="brand__mark">S</span>ShodAI</Link>
             <div className="site-nav__links">
               <a href="#loop">How it works</a>
               <a href="#scenario">The numbers</a>
@@ -57,7 +57,7 @@ export default function Landing() {
                 <Link className="btn btn--primary btn--lg" href="/signin#create-retailer">Start as a shop owner</Link>
                 <Link className="btn btn--night btn--lg" href="/signin#create-customer">Shop as a neighbour</Link>
               </div>
-              <p className="hero-note">Already on Retail360? <Link href="/signin">Sign in</Link></p>
+              <p className="hero-note">Already on ShodAI? <Link href="/signin">Sign in</Link></p>
             </div>
             <HeroScene />
           </section>
@@ -168,7 +168,7 @@ function Scenario() {
         <div className="reveal">
           <h2 id="scenario-title" className="h-section">Sixty cans, ten days.</h2>
           <p className="lead mt-6">100 cans cost ৳80 and sell at ৳120. Only 40 sell before they expire.</p>
-          <p className="mt-4 text-[var(--color-ink-2)]">Retail360 sends 30 to Shapla Store at ৳90 and marks the rest down.</p>
+          <p className="mt-4 text-[var(--color-ink-2)]">ShodAI sends 30 to Shapla Store at ৳90 and marks the rest down.</p>
           <p className="note mt-6">Excludes logistics and fees.</p>
         </div>
         <div ref={card} className="card reveal grid gap-6 p-8 shadow-[var(--shadow-card)]">
@@ -272,7 +272,7 @@ function Footer() {
     <footer className="container site-footer">
       <div className="footer-cols">
         <div>
-          <Link href="/" className="brand" aria-label="Retail360 home"><span className="brand__mark">R</span>Retail360</Link>
+          <Link href="/" className="brand" aria-label="ShodAI home"><span className="brand__mark">S</span>ShodAI</Link>
           <p className="muted mt-4 max-w-[36ch]">Built for Aethermind 2026, FMCG and Retail.</p>
         </div>
         <div>

@@ -1,9 +1,9 @@
 node_modules/
 .next/
-.next-retail360/
+.next-shodai/
 out/
 *.tsbuildinfo
 .env*
-Retail360-preview.html
-Retail360-frontend.zip
+ShodAI-preview.html
+ShodAI-frontend.zip
 .hallmark/

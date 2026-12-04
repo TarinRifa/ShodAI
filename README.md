@@ -1,6 +1,6 @@
-# Retail360 AI: frontend v2 (static demo)
+# ShodAI: frontend v2 (static demo)
 
-Retail360 AI helps neighbourhood grocery shops in Bangladesh stop near-expiry stock from going to waste, and lets budget shoppers nearby buy it for less. The loop is **Predict → Prevent → Redistribute → Recover**.
+ShodAI helps neighbourhood grocery shops in Bangladesh stop near-expiry stock from going to waste, and lets budget shoppers nearby buy it for less. The loop is **Predict → Prevent → Redistribute → Recover**.
 
 This branch (`frontend-v2`) is a second, independent frontend for the Aethermind 2026 preliminary round (Daily Goods (FMCG) and Retail). It keeps the features and workflow of the first demo on `main` but is a new build. Every screen runs on sample data in the browser. As the rulebook requires before 11 Dec 2026, there is no backend, database, API integration or AI model.
 
@@ -20,16 +20,16 @@ npm run build
 ```
 
 - `check:logic` runs assert-based checks on the rescue and basket arithmetic in `src/lib/logic.ts`. One case is the brief's condensed-milk example, which recovers ৳5,400.
-- `build` writes a static export to `.next-retail360/` (the `distDir` in `next.config.mjs`), which can be served by any static host.
+- `build` writes a static export to `.next-shodai/` (the `distDir` in `next.config.mjs`), which can be served by any static host.
 
 ## Try it
 
 | Account | Email | Opens |
 |---|---|---|
-| Shop owner (Nabil Ahmed, Nabil Store) | `nabil@retail360.local` | `/retailer` |
-| Shopper (Sadia Rahman) | `sadia@retail360.local` | `/shop` |
+| Shop owner (Nabil Ahmed, Nabil Store) | `nabil@shodai.local` | `/retailer` |
+| Shopper (Sadia Rahman) | `sadia@shodai.local` | `/shop` |
 
-The landing page (`/`) leads to sign-in and sign-up (`/signin`). Pick either account under **Quick access** on the sign-in page; it fills in the email and the shared password (`Retail360Demo!`). You can also create an account with any email and a password of 8 or more characters. A shop owner also gives a mobile number, the shop's name, type (grocery, pharmacy, super shop, general store), area and street address; opening hours and a trade licence number are optional. Both sides have a **Profile** page to edit these details. Accounts live only in this browser, and every shop account sees the same sample stock.
+The landing page (`/`) leads to sign-in and sign-up (`/signin`). Pick either account under **Quick access** on the sign-in page; it fills in the email and the shared password (`ShodAIDemo!`). You can also create an account with any email and a password of 8 or more characters. A shop owner also gives a mobile number, the shop's name, type (grocery, pharmacy, super shop, general store), area and street address; opening hours and a trade licence number are optional. Both sides have a **Profile** page to edit these details. Accounts live only in this browser, and every shop account sees the same sample stock.
 
 The demo day is fixed at **Saturday 5 Dec 2026** so the numbers repeat.
 

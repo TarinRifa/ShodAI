@@ -12,8 +12,8 @@ import { accountError, isDiscount } from './logic';
 import { shopTypes } from './types';
 import type { Account, Batch, Category, LedgerAccount, Offers, OfferState, Product, Sale, ShopProfile, StockRequest } from './types';
 
-const KEYS = { accounts: 'retail360.v2.accounts', session: 'retail360.v2.session', offers: 'retail360.v2.offers', requests: 'retail360.v2.requests.' };
-const CHANGED = 'retail360:changed';
+const KEYS = { accounts: 'shodai.v2.accounts', session: 'shodai.v2.session', offers: 'shodai.v2.offers', requests: 'shodai.v2.requests.' };
+const CHANGED = 'shodai:changed';
 
 function readJson<T>(storage: Storage | undefined, key: string, fallback: T): T {
   try { return JSON.parse(storage?.getItem(key) ?? 'null') ?? fallback; } catch { return fallback; }
