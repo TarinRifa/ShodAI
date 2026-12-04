@@ -1,249 +1,294 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { Activity, ArrowDownLeft, ArrowUpRight, BarChart3, Bell, BookOpen, Bot, CalendarDays, Check, CheckCheck, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Clock3, Download, Ellipsis, ExternalLink, Gift, Heart, LayoutDashboard, Leaf, MapPin, Menu, MessageCircle, Minus, Package, Plus, Search, Send, Settings2, ShieldCheck, ShoppingBag, ShoppingBasket, SlidersHorizontal, Sparkles, Sprout, Store, Tag, TrendingUp, Truck, Upload, Users, Wallet, X, Zap } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
-import { MyStockRequests, StockRequestForm, useStockRequests } from '@/components/stock-requests';
-import { discountedPrice, OfferEditor, offerStorageKey, readFreshDealOffers, rescueProductIds, suggestedDiscount, type FreshDealOffer, type FreshDealOffers } from '@/components/offer-editor';
-import { PublicHome, type DemoAccount } from '@/components/public-home';
-import { initialProducts, initialLedger, money, photos, type Product } from '@/data/demo';
+import Link from 'next/link';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { NeighbourhoodMap } from '@/components/neighbourhood-map';
+import { PhotoBackdrop } from '@/components/photo-backdrop';
+import { shopPhotos } from '@/lib/photos';
+import { CountUp, Tile, useReducedMotion } from '@/components/ui';
+import { batches, ledger, planning, products, shopPrices, shops } from '@/lib/mock-data';
+import { atRisk, compareBasket, discountedPrice, formatDate, money } from '@/lib/logic';
+import { useDemo } from '@/lib/store';
 
-type View = 'Overview' | 'Inventory' | 'Sales overview' | 'StockMind' | 'Retail Rescue' | 'FreshDeal' | 'StockBridge' | 'Smart Baki' | 'Knowledge hub' | 'Discover' | 'Compare baskets' | 'Nearby shops' | 'Authenticity';
-type Modal = 'sale' | 'product' | 'basket' | 'notifications' | 'settings' | 'help' | 'details' | 'freshdeal' | 'stock-request' | null;
-type Chat = {role:'user'|'assistant'; text:string};
-const nav: {label: View; icon: LucideIcon; badge?:string; group:string}[] = [
- {label:'Overview',icon:LayoutDashboard,group:'WORKSPACE'}, {label:'Inventory',icon:Package,group:'WORKSPACE'}, {label:'Sales overview',icon:BarChart3,group:'WORKSPACE'},
- {label:'StockMind',icon:Sparkles,group:'INTELLIGENCE'}, {label:'Retail Rescue',icon:Leaf,badge:'4',group:'INTELLIGENCE'}, {label:'FreshDeal',icon:Tag,group:'INTELLIGENCE'}, {label:'StockBridge',icon:Truck,group:'INTELLIGENCE'},
- {label:'Smart Baki',icon:Wallet,group:'YOUR BUSINESS'}, {label:'Knowledge hub',icon:BookOpen,group:'YOUR BUSINESS'}
-];
-const shopperNav: {label:View;icon:LucideIcon;group:string}[] = [{label:'Discover',icon:ShoppingBasket,group:'YOUR NEIGHBORHOOD'},{label:'Compare baskets',icon:SlidersHorizontal,group:'YOUR NEIGHBORHOOD'},{label:'Nearby shops',icon:MapPin,group:'YOUR NEIGHBORHOOD'},{label:'FreshDeal',icon:Tag,group:'SHOP SMARTER'},{label:'Authenticity',icon:ShieldCheck,group:'SHOP SMARTER'}];
-const categories = ['All products','Vegetables','Fruits','Dairy & eggs','Bakery','Pantry'];
-const Icon = ({icon: I,size=19,...props}:{icon:LucideIcon;size?:number;className?:string}) => <I size={size} strokeWidth={1.7} {...props}/>;
-function Pill({children,tone='green'}:{children:React.ReactNode;tone?:string}) {return <span className={`pill ${tone}`}>{children}</span>;}
-function Chart({large=false,period='This week'}:{large?:boolean;period?:string}) {const alt=period==='Last week'; return <div className={`chart ${large?'large':''}`}><div className="chart-y"><span>৳30k</span><span>৳20k</span><span>৳10k</span><span>৳0</span></div><div className="plot"><svg viewBox="0 0 650 165" preserveAspectRatio="none" role="img" aria-label={`Illustrative ${period.toLowerCase()} sales trend. Sales peak on Friday.`}><defs><linearGradient id={large?'fill2':'fill'} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#c8dbca" stopOpacity=".65"/><stop offset="100%" stopColor="#eaf1e9" stopOpacity="0"/></linearGradient></defs>{[8,53,98,143].map(y=><line key={y} x1="0" x2="650" y1={y} y2={y} stroke="#e6e9e4" strokeDasharray="4 5"/>)}<path d={alt?'M0 125 C40 125 75 65 108 80 S180 125 216 95 S280 48 325 67 S390 100 434 65 S500 36 542 45 S610 26 650 35 L650 165 L0 165Z':'M0 132 C40 132 65 65 108 78 S175 137 216 90 S285 108 325 78 S386 100 434 39 S492 20 542 47 S604 56 650 12 L650 165 L0 165Z'} fill={`url(#${large?'fill2':'fill'})`}/><path d="M0 148 C50 140 70 105 108 115 S178 154 216 129 S285 143 325 114 S388 129 434 91 S499 80 542 100 S610 90 650 75" fill="none" stroke="#d5b27d" strokeWidth="2" strokeDasharray="5 5"/><path d={alt?'M0 125 C40 125 75 65 108 80 S180 125 216 95 S280 48 325 67 S390 100 434 65 S500 36 542 45 S610 26 650 35':'M0 132 C40 132 65 65 108 78 S175 137 216 90 S285 108 325 78 S386 100 434 39 S492 20 542 47 S604 56 650 12'} fill="none" stroke="#397150" strokeWidth="2.8"/><circle cx="434" cy={alt?65:39} r="4.5" fill="#fff" stroke="#397150" strokeWidth="2.5"/></svg><div className="chart-x">{['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=><span key={d}>{d}</span>)}</div></div></div>;}
+const condensed = products.find(p => p.id === 'condensed')!;
 
-export default function Home() {
- const [offers, setOffers] = useState<FreshDealOffers>({});
- useEffect(() => {
-  const sync = () => setOffers(readFreshDealOffers());
-  sync();
-  window.addEventListener('storage', sync);
-  return () => window.removeEventListener('storage', sync);
- }, []);
-
- function saveOffer(id: number, offer: FreshDealOffer) {
-  const next = { ...offers, ...readFreshDealOffers(), [id]: offer };
-  setOffers(next);
-  try {
-   window.localStorage.setItem(offerStorageKey, JSON.stringify(next));
-  } catch {
-   // Keep using the in-memory demo when browser storage is unavailable.
-  }
- }
-
- return <PublicHome renderWorkspace={(account, onSignOut) => (
-  <Workspace key={account.email} account={account} onSignOut={onSignOut} offers={offers} saveOffer={saveOffer} />
- )} />;
+/** True once the element has been half on screen; stays true. */
+function useSeen<T extends Element>() {
+  const ref = useRef<T>(null);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setSeen(true); io.disconnect(); } }, { threshold: 0.5 });
+    if (ref.current) io.observe(ref.current);
+    return () => io.disconnect();
+  }, []);
+  return [ref, seen] as const;
 }
 
-function Workspace({ account, onSignOut, offers, saveOffer }: {
- account: DemoAccount;
- onSignOut: () => void;
- offers: FreshDealOffers;
- saveOffer: (id: number, offer: FreshDealOffer) => void;
-}) {
- const stockRequests = useStockRequests(account.email);
- const mode = account.role; const [view,setView]=useState<View>(mode==='retailer'?'Overview':'Discover');
- const initials = account.name.split(/\s+/).slice(0,2).map(part=>part[0]).join('').toUpperCase();
- const [products,setProducts]=useState(initialProducts); const [ledger,setLedger]=useState(initialLedger); const [query,setQuery]=useState(''); const [category,setCategory]=useState('All products');
- const [period,setPeriod]=useState('This week'); const [modal,setModal]=useState<Modal>(null); const [selected,setSelected]=useState<Product>(initialProducts[0]);
- const [toast,setToast]=useState(''); const [menuOpen,setMenuOpen]=useState(false); const [chatOpen,setChatOpen]=useState(false); const [chatInput,setChatInput]=useState(''); const [lang,setLang]=useState(false); const [thinking,setThinking]=useState(false);
- const [messages,setMessages]=useState<Chat[]>([{role:'assistant',text:'Hi, I’m your retail copilot. I can walk you through stock, savings, or your next FreshDeal. What would you like to explore?'}]);
- const [cart,setCart]=useState<Record<number,number>>({}); const [cartPrices,setCartPrices]=useState<Record<number,number>>({}); const [transfers,setTransfers]=useState<string[]>([]); const [compare,setCompare]=useState(false); const [upload,setUpload]=useState(''); const [sales,setSales]=useState(0); const [favorites,setFavorites]=useState<number[]>([]);
- const chatEnd=useRef<HTMLDivElement>(null); const modalRef=useRef<HTMLDivElement>(null);
- const notify=(s:string)=>setToast(s);
- useEffect(()=>{if(toast){const t=setTimeout(()=>setToast(''),4200);return()=>clearTimeout(t);}},[toast]);
- useEffect(()=>{chatEnd.current?.scrollIntoView({behavior:'smooth',block:'nearest'});},[messages,thinking]);
- useEffect(()=>{if(!modal)return;const previous=document.activeElement as HTMLElement;const bodyOverflow=document.body.style.overflow;document.body.style.overflow='hidden';modalRef.current?.focus();const key=(e:KeyboardEvent)=>{if(e.key==='Escape')setModal(null);if(e.key==='Tab'){const elements=modalRef.current?.querySelectorAll<HTMLElement>('button,input,select,[tabindex="0"]');if(!elements?.length)return;const first=elements[0],last=elements[elements.length-1];if(e.shiftKey&&(document.activeElement===first||document.activeElement===modalRef.current)){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}};document.addEventListener('keydown',key);return()=>{document.body.style.overflow=bodyOverflow;document.removeEventListener('keydown',key);previous?.focus();};},[modal]);
- const go=(v:View)=>{setView(v);setQuery('');setCategory('All products');setMenuOpen(false);};
- const filtered=products.filter(p=>(category==='All products'||p.category===category)&&p.name.toLowerCase().includes(query.toLowerCase()));
- const cartCount=Object.values(cart).reduce((a,b)=>a+b,0); const cartTotal=products.reduce((a,p)=>a+(cartPrices[p.id]??p.price)*(cart[p.id]||0),0);
- const add=(p:Product)=>{setCartPrices(prices=>({...prices,[p.id]:cart[p.id] ? Math.min(prices[p.id] ?? p.price,p.price) : p.price}));setCart(c=>({...c,[p.id]:(c[p.id]||0)+1}));notify(`${p.name} added to your demo basket`);};
- const exportData=()=>{const csv='Product,Category,Price (BDT),Stock,Unit\n'+products.map(p=>`${p.name},${p.category},${p.price},${p.stock},${p.unit}`).join('\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));const a=document.createElement('a');a.href=url;a.download='retail360-sample-inventory.csv';a.click();URL.revokeObjectURL(url);notify('Sample inventory exported');};
- function sendChat(text:string) {if(!text.trim()||thinking)return;setMessages(m=>[...m,{role:'user',text:text.trim()}]);setChatInput('');setThinking(true);setTimeout(()=>{const t=text.toLowerCase();const bn=lang||/[\u0980-\u09FF]/.test(t);let answer=bn?'এটি একটি ডেমো সহকারী। আপনি স্টক, বাকি, অফার বা বাজারের খরচ সম্পর্কে জিজ্ঞেস করতে পারেন। সব তথ্য নমুনা হিসেবে দেখানো হচ্ছে।':'I can help explore the sample inventory, sales, credit ledger, and grocery savings. Try asking “What should I restock?” or “Find me a deal.” This is a scripted frontend demo.';if(/stock|reorder|স্টক|কিনব/.test(t))answer=bn?'নমুনা স্টকে দুধ আছে ৮ লিটার ও ডিম ১২ ডজন। StockMind ডেমো অনুযায়ী ২৪ লিটার দুধ ও ১৮ ডজন ডিম কেনার প্রস্তাব আছে। বাস্তব চাহিদার পূর্বাভাস দেওয়া হয়নি।':`Your sample inventory has ${products.find(p=>p.id===2)?.stock} litres of milk and ${products.find(p=>p.id===6)?.stock} dozen eggs. StockMind suggests 24 litres of milk and 18 dozen eggs as illustrative reorder quantities. Open StockMind to review the draft.`;else if(/expir|waste|rescue|মেয়াদ/.test(t))answer=bn?'দুধ, পাউরুটি ও শাকের নমুনা মেয়াদ ২ দিন। Retail Rescue থেকে ছাড়ের খসড়া তৈরি করতে পারেন। Retailer ছাড় বদলে অনুমোদন দিলে অফারটি এই ব্রাউজারের কাস্টমার ডেমোতে দেখা যাবে।':'Milk, bread, and leafy greens have a sample expiry of 2 days. Retail Rescue suggests a 20% FreshDeal to recover value. Edit the percentage in Retail Rescue and approve it to list the offer in the customer demo.';else if(/baki|credit|বাকি/.test(t))answer=bn?'ডেমো বাকি খাতায় মোট বাকি ৳৮,৪৮০। কামাল উদ্দিনের ৳৩,৮০০ পরিশোধের নমুনা তারিখ পেরিয়েছে। Smart Baki থেকে একটি স্থানীয় রিমাইন্ডার প্রিভিউ দেখতে পারেন।':'The sample ledger has ৳8,480 outstanding. Kamal Uddin has a sample overdue balance of ৳3,800. Smart Baki lets you preview a reminder locally. These labels are illustrative, with no actual risk scoring.';else if(/deal|save|compar|budget|offer|সাশ্রয়|অফার/.test(t))answer=bn?'Retailer যে ছাড় অনুমোদন করেছেন, সেটি কাস্টমার ভিউতে FreshDeal-এ দেখা যাবে। কাস্টমার ভিউতে বাস্কেট তুলনা করতে পারেন। সব দাম নমুনা, লাইভ দোকানের দাম নয়।':'Open FreshDeal to see any offers the demo retailer has approved. In the shopper view, add groceries to your basket and compare three fictional shops. Prices and savings are fixed examples, not live quotes.';else if(/sale|revenue|profit|বিক্রি/.test(t))answer=bn?'আজকের নমুনা বিক্রি ৳২৪,৫৮০ এবং লাভ ৳৪,২৮০। চার্টের সব সংখ্যা ডেমো ডেটা। Sales overview থেকে বিস্তারিত দেখতে পারেন।':'Today’s illustrative revenue is ৳24,580, with ৳4,280 profit across 48 sample transactions. Friday is the strongest day on the demo chart. Open Sales overview to explore the period selector.';else if(/supplier|return|policy/.test(t))answer='The fictional Meadow Dairy policy allows a return request within 24 hours of delivery for damaged sealed packs. This is an example only. Open Knowledge hub for sample supplier notes; verify actual terms with a real supplier.';setMessages(m=>[...m,{role:'assistant',text:answer}]);setThinking(false);},650);}
- const openChat=(prompt?:string)=>{setChatOpen(true);if(prompt)sendChat(prompt);};
- const activeNav: {label:View;icon:LucideIcon;badge?:string;group:string}[]=mode==='retailer'?nav:shopperNav;
- function ProductCard({ product, discount }: { product: Product; discount?: number }) {
-  const isDeal = discount !== undefined;
-  const pricedProduct = isDeal ? { ...product, price: discountedPrice(product.price, discount) } : product;
+export default function Landing() {
+  const { account } = useDemo();
+  const home = account ? (account.role === 'retailer' ? '/retailer' : '/shop') : null;
+  return (
+    <>
+      <a className="skip" href="#main">Skip to content</a>
+      <div className="on-night landing-top">
+        <PhotoBackdrop captions />
+        <div className="container">
+          <nav className="site-nav" aria-label="Site">
+            <Link href="/" className="brand" aria-label="ShodAI home"><span className="brand__mark">S</span>ShodAI</Link>
+            <div className="site-nav__links">
+              <a href="#loop">How it works</a>
+              <a href="#scenario">The numbers</a>
+              <a href="#sides">Shops and shoppers</a>
+            </div>
+            <div className="flex items-center gap-2">
+              {home ? <Link className="btn btn--primary" href={home}>Open my workspace</Link> : <>
+                <Link className="btn btn--night max-sm:hidden" href="/signin">Sign in</Link>
+                <Link className="btn btn--primary" href="/signin#create">Get started</Link>
+              </>}
+            </div>
+          </nav>
+        </div>
+        <main id="main">
+          <section className="container hero" aria-labelledby="hero-title">
+            <div>
+              <h1 id="hero-title" className="hero-title"><span>No good grocery</span> <span>goes to waste.</span></h1>
+              <p className="lead">Corner shops pass near-expiry stock to neighbours, who pay less for it.</p>
+              <div className="hero-actions">
+                <Link className="btn btn--primary btn--lg" href="/signin#create-retailer">Start as a shop owner</Link>
+                <Link className="btn btn--night btn--lg" href="/signin#create-customer">Shop as a neighbour</Link>
+              </div>
+              <p className="hero-note">Already on ShodAI? <Link href="/signin">Sign in</Link></p>
+            </div>
+            <HeroScene />
+          </section>
+        </main>
+      </div>
+      <Loop />
+      <Scenario />
+      <Sides />
+      <Stack />
+      <Footer />
+    </>
+  );
+}
 
-  function showDetails() {
-   setSelected(pricedProduct);
-   setModal('details');
+/** The neighbourhood map on a tilted plane, two shelf tags and the batch card lifted off it. Follows the mouse a little. */
+function HeroScene() {
+  const [stuck, setStuck] = useState(false);
+  const stage = useRef<HTMLDivElement>(null);
+  const still = useReducedMotion();
+  const price = discountedPrice(120, 25);
+
+  function tilt(e: PointerEvent<HTMLDivElement>) {
+    if (still || e.pointerType !== 'mouse' || !stage.current) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+    stage.current.style.setProperty('--ry', `${-10 + x * 8}deg`);
+    stage.current.style.setProperty('--rx', `${14 - y * 8}deg`);
   }
+  function reset() { stage.current?.style.removeProperty('--ry'); stage.current?.style.removeProperty('--rx'); }
 
   return (
-   <article className="product-card">
-    <div className="product-photo" onClick={showDetails}>
-     <img src={product.image} alt={product.name} loading="lazy" />
-     <Pill tone={isDeal ? 'amber' : 'white'}>{isDeal ? `${discount}% OFF` : product.category}</Pill>
-     <button className={`favorite icon-button ${favorites.includes(product.id) ? 'liked' : ''}`} aria-label={`Favorite ${product.name}`} onClick={event => {
-      event.stopPropagation();
-      setFavorites(items => items.includes(product.id) ? items.filter(id => id !== product.id) : [...items, product.id]);
-     }}><Heart size={17} /></button>
-    </div>
-    <div className="product-content">
-     <button className="product-name" onClick={showDetails}>{product.name}</button>
-     <span className="muted small">{isDeal ? `FreshDeal · ${product.expiry} remaining` : 'Neighborhood Fresh · sample'}</span>
-     <div className="product-bottom">
-      <div>
-       <strong>{money(pricedProduct.price)} <span>/ {product.unit}</span></strong>
-       {isDeal && <del className="offer-original">{money(product.price)}</del>}
+    <div className="scene" onPointerMove={tilt} onPointerLeave={reset}>
+      <div className="scene__depth">
+      <div className="scene__stage" ref={stage}>
+        <div className="scene__plane"><NeighbourhoodMap listed={stuck} /></div>
+        <div className="scene__float scene__tag scene__tag--a" style={{ top: '-12%', left: '34%', '--z': '50px', '--rz': '-3deg' } as React.CSSProperties} aria-hidden="true">
+          <b lang="bn">পাউরুটি</b><span>Sliced bread, 9 at risk</span><span className="tag tone-accent">Expires tomorrow</span>
+        </div>
+        <div className="scene__float scene__tag scene__tag--b" style={{ top: '40%', right: '-9%', '--z': '70px', '--rz': '3deg', animationDelay: '-3s' } as React.CSSProperties} aria-hidden="true">
+          <b lang="bn">দুধ</b><span>UHT milk, 12 at risk</span><span className="tag tone-accent">2 days left</span>
+        </div>
+        <figure className="scene__float scene__card m-0">
+          <div className="card relative grid gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-24 shrink-0"><Tile product={condensed} fill="tone-paper" /></div>
+              <div className="min-w-0">
+                <p className="font-semibold leading-tight">Condensed milk, 397 g</p>
+                <p className="num mt-1 text-lg font-semibold">{stuck ? <>{money(price)} <del className="muted text-sm font-medium">{money(120)}</del></> : money(120)}</p>
+              </div>
+            </div>
+            <p className="muted text-sm" aria-live="polite">{stuck ? 'Listed for shoppers within 2 km.' : '60 of 100 cans won’t sell by 15 Dec.'}</p>
+            <button type="button" className="btn btn--dark w-full" onClick={() => setStuck(s => !s)} aria-pressed={stuck}>{stuck ? 'Peel it off' : 'Stick a 25% markdown'}</button>
+            {stuck && <span className="markdown markdown--stuck" style={{ top: -30, right: -24 }}>25%<small>off</small></span>}
+          </div>
+          <figcaption className="visually-hidden">A batch at Nabil Store, Mohammadpur.</figcaption>
+        </figure>
       </div>
-      <button className="add-button" aria-label={`Add ${product.name} to basket`} onClick={() => add(pricedProduct)}><Plus size={18} /></button>
-     </div>
+      </div>
     </div>
-   </article>
   );
- }
-
- const rescueProducts = rescueProductIds.flatMap(id => products.filter(product => product.id === id));
-
- function openOffer(product: Product) {
-  setSelected(product);
-  setModal('freshdeal');
- }
-
- function offerStatus(offer?: FreshDealOffer) {
-  if (offer?.draft !== undefined && offer.published !== undefined) return `Live: ${offer.published}% off · Draft: ${offer.draft}%`;
-  if (offer?.draft !== undefined) return `Draft · ${offer.draft}% off`;
-  if (offer?.published !== undefined) return `Published · ${offer.published}% off`;
-  return `Suggested · ${suggestedDiscount}% off`;
- }
- function InventoryTable({compact=false}:{compact?:boolean}) {return <div className="table-scroll"><table><thead><tr><th>Product</th><th>Stock available</th><th>Unit price</th><th>Status</th>{!compact&&<th>Action</th>}</tr></thead><tbody>{(compact?products.slice(0,4):filtered).map(p=><tr key={p.id}><td><div className="product-cell"><img src={p.image} alt=""/><div><b>{p.name}</b><span>{p.category}</span></div></div></td><td><b className="stock-number">{p.stock}</b><span className="muted"> {p.unit}{p.stock!==1?'s':''}</span></td><td>{money(p.price)}</td><td><Pill tone={p.stock<15?'amber':'green'}>{p.stock<15?'Low stock':'In stock'}</Pill></td>{!compact&&<td><button className="text-button" onClick={()=>{setSelected(p);setModal('details');}}>View details</button></td>}</tr>)}</tbody></table>{!compact&&!filtered.length&&<div className="empty"><Search size={28}/><h3>No matching products</h3><p>Try another product name or category.</p><button className="button" onClick={()=>{setQuery('');setCategory('All products');}}>Clear filters</button></div>}</div>;}
- function KPIs(){return <div className="kpi-grid">{[{label:"Today’s revenue",value:money(24580+sales),change:'+12.8%',note:'vs. yesterday',icon:Wallet,tone:'sage',spark:[25,19,24,12,20,7,12,2]},{label:'Orders today',value:String(48+(sales?1:0)),change:'+8.2%',note:'vs. yesterday',icon:ShoppingBag,tone:'peach',spark:[25,28,18,22,12,17,4,9]},{label:'Estimated profit',value:money(4280+Math.round(sales*.18)),change:'+6.4%',note:'vs. yesterday',icon:TrendingUp,tone:'lavender',spark:[28,20,22,10,17,6,10,2]},{label:'Products in stock',value:String(products.length),change:products.filter(p=>p.stock<15).length+' low stock',note:'Needs your attention',icon:Package,tone:'yellow',spark:[]}].map((k,i)=><article className="kpi card" key={k.label}><div className="kpi-top"><span>{k.label}</span><span className={`icon-tile ${k.tone}`}><Icon icon={k.icon} size={18}/></span></div><div className="kpi-value">{k.value}{k.spark.length>0&&<svg viewBox="0 0 85 36" aria-hidden="true"><polyline points={k.spark.map((v,j)=>`${j*12},${v+3}`).join(' ')} fill="none" stroke={i===1?'#b47e60':i===2?'#9184ae':'#6d9679'} strokeWidth="1.6"/></svg>}</div><div className="kpi-foot"><span className={i===3?'warning':'positive'}>{i===3?<Clock3 size={12}/>:<ArrowUpRight size={13}/>} {k.change}</span><span>{k.note}</span></div></article>)}</div>;}
- function Dashboard(){return <>
- <section className="welcome"><div><div className="eyebrow"><span className="short-line"/>YOUR NEIGHBORHOOD, REIMAGINED</div><h1>Good morning, {account.name.split(' ')[0]} <span className="sun">☀</span></h1><p>Here’s a little clarity for a better business day.</p></div><button className="button secondary date-button" onClick={()=>setPeriod(period==='This week'?'Last week':'This week')}><CalendarDays size={16}/> Dec 3, 2026 <ChevronDown size={14}/></button></section>
- <div className="dashboard-top"><section className="hero-banner"><img src={photos.market} alt="Real grocery market with fresh vegetables arranged in wicker baskets"/><div className="hero-shade"/><div className="hero-copy"><span className="hero-label"><Sprout size={14}/> SMALL SHOPS. BIG POSSIBILITIES.</span><h2>A smarter shop.<br/>A stronger neighborhood.</h2><p>Less guesswork. Less waste. More room to grow.</p><button className="button hero-button" onClick={()=>go('StockMind')}><Sparkles size={16}/> Explore your insights</button></div><div className="hero-caption"><span className="caption-dot"/> Built for the everyday entrepreneur</div></section><section className="daily-brief"><div className="brief-top"><span className="icon-tile"><Sparkles size={19}/></span><Pill tone="white">YOUR DAILY BRIEF</Pill></div><h3>A little heads-up.<br/>A big difference.</h3><p><strong>4 products</strong> could use your attention. A small move today can prevent tomorrow’s waste.</p><button onClick={()=>go('Retail Rescue')} className="brief-link">Let’s take a look <ChevronRight size={17}/></button><div className="brief-decoration"><Leaf size={105} strokeWidth={.7}/></div></section></div>
- {KPIs()}
- <div className="dashboard-middle"><section className="card sales-card"><div className="section-heading"><div><h3>Sales at a glance</h3><p>A good week, getting even better.</p></div><select aria-label="Sales period" value={period} onChange={e=>setPeriod(e.target.value)}><option>This week</option><option>Last week</option></select></div><div className="sales-summary"><strong>{money(period==='This week'?148250:131425)}</strong><Pill><ArrowUpRight size={12}/> 12.8%</Pill><div className="legend"><span><i className="green-dot"/> Revenue</span><span><i className="tan-dot"/> Previous week</span></div></div><Chart period={period}/></section><section className="card rescue-card"><div className="section-heading"><div className="heading-icon"><span className="icon-tile peach"><Leaf size={18}/></span><h3>Rescue, don’t waste.</h3></div><Pill tone="amber">4 alerts</Pill></div><p className="muted">Good products deserve a second chance.</p><div className="rescue-value"><span>Potential value to recover</span><strong>৳3,240 <span>Illustrative</span></strong></div><div className="rescue-product"><img src={photos.milk} alt="Bottled fresh milk"/><div><b>Farm fresh milk</b><span>8 litres · expires in 2 days</span></div><Pill tone="amber">Use soon</Pill></div><button className="button full secondary" onClick={()=>go('Retail Rescue')}><Leaf size={15}/> Open Retail Rescue <ChevronRight size={15}/></button></section></div>
- <div className="dashboard-bottom"><section className="card inventory-card"><div className="section-heading"><div><h3>Your shelves, at a glance</h3><p>A quick check on your everyday essentials.</p></div><button className="text-button" onClick={()=>go('Inventory')}>View inventory <ChevronRight size={15}/></button></div>{InventoryTable({compact:true})}</section><section className="card quick-actions"><span className="eyebrow">MAKE YOUR NEXT MOVE</span><h3>Small actions.<br/>Everyday impact.</h3>{[{icon:Plus,title:'Sales overview',sub:'Review and record sales',action:()=>go('Sales overview')},{icon:Tag,title:'Create a FreshDeal',sub:'Turn extra stock into opportunity',action:()=>go('FreshDeal')},{icon:Wallet,title:'Check your baki',sub:'A clearer view of your dues',action:()=>go('Smart Baki')}].map(a=><button className="quick-action" key={a.title} onClick={a.action}><span className="icon-tile sage"><a.icon size={17}/></span><span><b>{a.title}</b><small>{a.sub}</small></span><ChevronRight size={16}/></button>)}<div className="impact-note"><Sprout size={19}/><p>When local businesses thrive,<br/><b>the whole neighborhood grows.</b></p></div></section></div>
- </>;}
- const pageHeading=(title:string,subtitle:string,action?:React.ReactNode)=><div className="page-heading"><div><div className="eyebrow">{mode==='retailer'?'YOUR RETAIL WORKSPACE':'YOUR NEIGHBORHOOD MARKET'}</div><h1>{title}</h1><p>{subtitle}</p></div>{action}</div>;
- function RetailPage(){if(view==='Overview')return Dashboard();if(view==='Inventory')return <>{pageHeading('A little order for every shelf.','Your sample inventory, all in one place.',<button className="button" onClick={()=>setModal('product')}><Plus size={16}/> Add product</button>)}<div className="mini-stats"><div><Package/> <span>Product lines<strong>{products.length}</strong></span></div><div><Clock3/><span>Low stock<strong>{products.filter(p=>p.stock<15).length}</strong></span></div><div><Wallet/><span>Sample stock value<strong>{money(products.reduce((s,p)=>s+p.stock*p.price,0))}</strong></span></div></div><section className="card"><div className="toolbar"><div className="input-search"><Search size={17}/><input placeholder="Search your inventory..." aria-label="Search inventory" value={query} onChange={e=>setQuery(e.target.value)}/></div><select aria-label="Filter product category" value={category} onChange={e=>setCategory(e.target.value)}>{categories.map(c=><option key={c}>{c}</option>)}</select><button className="button secondary" onClick={exportData}><Download size={16}/> Export</button></div>{InventoryTable({})}</section></>;
- if(view==='Sales overview')return <>{pageHeading('Every sale tells a story.','Illustrative transactions and trends for your shop.',<button className="button" onClick={()=>setModal('sale')}><Plus size={16}/> Record a sale</button>)}{KPIs()}<section className="card"><div className="section-heading"><div><h3>Revenue performance</h3><p>Sample sales, in Bangladeshi taka.</p></div><select aria-label="Revenue period" value={period} onChange={e=>setPeriod(e.target.value)}><option>This week</option><option>Last week</option></select></div><Chart large period={period}/></section><section className="card spaced"><div className="section-heading"><h3>Recent sample transactions</h3><Pill>Demo records</Pill></div><div className="table-scroll"><table><thead><tr><th>Transaction</th><th>Items</th><th>Amount</th><th>Method</th><th>Status</th></tr></thead><tbody>{['Rice & daily essentials','Milk, eggs & bread','Fresh fruits basket','Weekly groceries'].map((s,i)=><tr key={s}><td><b>#R360-{1048-i}</b><div className="muted small">Today · {10-i}:25 AM</div></td><td>{s}</td><td>{money([780,305,440,1240][i])}</td><td>{i%2?'Cash':'Mobile payment'}</td><td><Pill>Sample completed</Pill></td></tr>)}</tbody></table></div></section></>;
- if(view==='StockMind')return <>{pageHeading('Know what your shelves need next.','Illustrative demand planning. A clearer next step, without the guesswork.',<Pill tone="lavender"><Sparkles size={14}/> Simulated forecasts</Pill>)}<div className="feature-banner"><div><span className="eyebrow">STOCKMIND INTELLIGENCE</span><h2>Buy a little smarter.<br/>Sell a little better.</h2><p>These fixed examples show how sales patterns could become practical purchasing guidance.</p></div><div className="forecast-ring"><span>92%<small>Illustrative confidence</small></span></div></div><div className="two-column"><section className="card"><div className="section-heading"><div><h3>Demand outlook</h3><p>Sample weekly grocery demand</p></div><Pill>Next 7 days</Pill></div><Chart large/></section><section className="card"><div className="section-heading"><h3>Your next purchase, simplified</h3></div>{[{p:products[1],qty:24},{p:products[5],qty:18},{p:products[2],qty:20}].map(({p,qty})=><div className="reorder" key={p.id}><img src={p.image} alt=""/><div><b>{p.name}</b><span>Suggested: {qty} {p.unit}s</span><small>Based on a fixed sample sales pattern</small></div><button className="button secondary compact" onClick={()=>notify(`${qty} ${p.unit}s of ${p.name} added to a local purchase draft`)}><Plus size={15}/> Draft</button></div>)}</section></div></>;
- if (view === 'Retail Rescue') return <>
-  {pageHeading('Retail Rescue', 'Review near-expiry stock and choose how to clear it.', <Pill tone="amber">{rescueProducts.length} sample alerts</Pill>)}
-  <div className="rescue-grid">
-   {rescueProducts.map(product => {
-    const offer = offers[product.id];
-    return <article className="card rescue-item" key={product.id}>
-     <img src={product.image} alt={product.name} />
-     <div className="rescue-item-body">
-      <Pill tone="amber">{product.expiry} remaining</Pill>
-      <h3>{product.name}</h3>
-      <p>{product.stock} available · {money(product.price)} / {product.unit}</p>
-      <div className="suggestion"><Sparkles size={16} /><span>{offerStatus(offer)}</span></div>
-      <button className="button full" onClick={() => openOffer(product)}><Tag size={16} />{offer ? 'Edit offer' : 'Review FreshDeal'}</button>
-      <button className="text-button centered" onClick={() => go('StockBridge')}>Explore stock transfer <ChevronRight size={15} /></button>
-     </div>
-    </article>;
-   })}
-  </div>
- </>;
- if (view === 'StockBridge') return <>
-  {pageHeading('StockBridge', 'Record what your shop needs and review sample requests from nearby retailers.',
-   <button className="button" onClick={() => setModal('stock-request')}><Plus size={16} /> Create stock request</button>
-  )}
-  <MyStockRequests requests={stockRequests.requests} onCancel={stockRequests.cancel} />
-  <div className="section-heading stockbridge-matches-heading"><div><h3>Nearby retailers’ requests</h3><p>Sample shops looking for stock you could supply.</p></div></div>
-  <div className="shop-grid">
-   {[
-    {name:'Corner Basket', distance:'0.6 km', need:'Farm fresh milk', quantity:'6 litres', match:'96%'},
-    {name:'Everyday Mart', distance:'1.2 km', need:'Whole wheat bread', quantity:'10 loaves', match:'89%'},
-    {name:'Green Lane Grocers', distance:'1.8 km', need:'Fresh tomatoes', quantity:'15 kg', match:'84%'},
-   ].map((shop, index)=>(
-    <section className="card shop-card" key={shop.name}>
-     <div className={`shop-avatar ${['sage','peach','lavender'][index]}`}><Store size={28}/></div>
-     <Pill>Sample match · {shop.match}</Pill>
-     <h3>{shop.name}</h3>
-     <p><MapPin size={14}/> {shop.distance} · fictional location</p>
-     <div className="shop-need"><span>{shop.name} needs</span><b>{shop.need}</b><span>{shop.quantity}</span></div>
-     <button className="button full" onClick={()=>{
-      setTransfers(drafts => drafts.includes(shop.name) ? drafts : [...drafts, shop.name]);
-      notify('Transfer request drafted locally. Nothing was sent.');
-     }}>
-      {transfers.includes(shop.name) ? <Check size={16}/> : <Truck size={16}/>}
-      {transfers.includes(shop.name) ? 'Request drafted' : 'Draft transfer offer'}
-     </button>
-    </section>
-   ))}
-  </div>
- </>;
- if(view==='Smart Baki')return <>{pageHeading('A clearer picture of your dues.','A sample credit ledger with illustrative indicators, not actual financial scoring.')}<div className="mini-stats"><div><Wallet/><span>Total outstanding<strong>{money(ledger.reduce((a,l)=>a+l.balance,0))}</strong></span></div><div><Users/><span>Customers with credit<strong>{ledger.filter(l=>l.balance>0).length}</strong></span></div><div><Clock3/><span>Sample overdue<strong>{money(ledger.filter(l=>l.risk==='Overdue').reduce((a,l)=>a+l.balance,0))}</strong></span></div></div><section className="card"><div className="section-heading"><h3>Your neighborhood ledger</h3><Pill>Sample customers</Pill></div><div className="table-scroll"><table><thead><tr><th>Customer</th><th>Outstanding</th><th>Due date</th><th>Indicator</th><th>Demo actions</th></tr></thead><tbody>{ledger.map((l,i)=><tr key={l.name}><td><div className="product-cell"><span className={`avatar ${l.color}`}>{l.initials}</span><b>{l.name}</b></div></td><td><b>{money(l.balance)}</b></td><td>{l.due}</td><td><Pill tone={l.balance===0?'green':l.risk==='Overdue'?'amber':'green'}>{l.balance===0?'Settled':l.risk}</Pill></td><td><div className="row-actions"><button className="text-button" disabled={!l.balance} onClick={()=>notify(`Reminder preview: “Hello ${l.name.split(' ')[0]}, your sample balance is ${money(l.balance)}.” Nothing was sent.`)}>Preview reminder</button><button className="button secondary compact" disabled={!l.balance} onClick={()=>{setLedger(ls=>ls.map((x,j)=>j===i?{...x,balance:0}:x));notify('Payment simulated. This local ledger resets on refresh.');}}>Settle demo</button></div></td></tr>)}</tbody></table></div></section></>;
- if(view==='Knowledge hub')return <>{pageHeading('A little knowledge goes a long way.','Illustrative supplier policies and practical product notes.')}<div className="knowledge-grid">{[{icon:Truck,title:'Supplier return policies',label:'EXAMPLE SUPPLIER NOTES',text:'Meadow Dairy: request a return within 24 hours for damaged, sealed packs. Morning Bake: review unsold stock on the delivery day. These are fictional terms, not real supplier policies.',prompt:'Explain the sample supplier return policy'},{icon:Leaf,title:'Keep fresh, for longer',label:'PRODUCT KNOWLEDGE',text:'Separate ripe bananas from leafy greens. Keep milk refrigerated according to its label. Rotate products by expiry date, placing earlier dates at the front.',prompt:'Which products are nearing expiry?'},{icon:BookOpen,title:'Your business, explained simply',label:'RETAIL FOUNDATIONS',text:'Revenue is what your shop sells. Profit is what remains after costs. Keeping track of both helps you understand what each shelf contributes.',prompt:'Explain my sales and profit'}].map(k=><section className="card knowledge-card" key={k.title}><span className="icon-tile sage"><k.icon size={24}/></span><span className="eyebrow">{k.label}</span><h3>{k.title}</h3><p>{k.text}</p><button className="text-button" onClick={()=>openChat(k.prompt)}><Sparkles size={15}/> Explore with your assistant</button></section>)}</div></>;
- return null;}
- function CustomerPage(){if(view==='Compare baskets')return <>{pageHeading('The same basket. A smarter choice.','Compare example prices from three fictional neighborhood shops.')}<section className="card compare-intro"><ShoppingBasket size={38}/><div><h3>{cartCount?`${cartCount} items in your basket`:'Start with your everyday essentials'}</h3><p>{cartCount?'We’ll compare the same products and quantities.':'No basket yet? Try a sample basket of milk, bread, tomatoes, and rice.'}</p></div><button className="button" onClick={()=>setCompare(true)}><SlidersHorizontal size={17}/> Compare sample prices</button></section>{compare&&<div className="shop-grid">{[{name:'Neighborhood Fresh',factor:1,distance:'0.4 km'},{name:'Corner Basket',factor:1.08,distance:'0.8 km'},{name:'Everyday Mart',factor:1.14,distance:'1.2 km'}].map((s,i)=><section className={`card shop-card ${i===0?'best-match':''}`} key={s.name}>{i===0?<Pill>Lowest sample total</Pill>:<Pill tone="neutral">Sample quote</Pill>}<div className="shop-avatar sage"><Store size={27}/></div><h3>{s.name}</h3><p>{s.distance} · fictional shop</p><strong className="comparison-price">{money(Math.round((cartTotal||312)*s.factor))}</strong><p>{cartCount||4} items · same quantities</p><button className="button full secondary" onClick={()=>notify(`${s.name} selected for your local comparison. No order placed.`)}>Choose sample shop</button></section>)}</div>}<p className="demo-footnote">Fixed illustrative totals. Delivery fees and real-time availability are not included.</p></>;
- if(view==='Nearby shops')return <>{pageHeading('Good things, close to home.','Meet the fictional shops in your sample neighborhood.')}<div className="neighborhood-map"><div className="map-road road-one"/><div className="map-road road-two"/><div className="map-road road-three"/><div className="map-park"><Leaf size={28}/><span>Green Lane Park</span></div><span className="map-label">DHANMONDI · ILLUSTRATIVE MAP</span>{['Neighborhood Fresh','Corner Basket','Everyday Mart'].map((n,i)=><button key={n} className={`map-pin pin-${i}`} onClick={()=>notify(`${n} · Fictional shop. Sample opening hours: 8 AM–10 PM.`)}><Store size={20}/><span>{n}</span></button>)}<span className="you-pin">You are here · sample</span></div><div className="shop-grid spaced">{['Neighborhood Fresh','Corner Basket','Everyday Mart'].map((n,i)=><section className="card shop-card" key={n}><div className="shop-avatar sage"><Store size={27}/></div><h3>{n}</h3><p>{['0.4','0.8','1.2'][i]} km · groceries & daily essentials</p><Pill>Sample hours · 8 AM–10 PM</Pill><button className="button secondary full spaced" onClick={()=>go('Discover')}>Browse sample products</button></section>)}</div></>;
- if(view==='Authenticity')return <>{pageHeading('A closer look at what you buy.','Preview a product-packaging check. No image analysis is performed.')}<section className="card authenticity"><span className="icon-tile sage"><ShieldCheck size={32}/></span><h2>A little more confidence.</h2><p>Upload a packaging photo to explore an illustrative product check.</p><label className="upload-zone"><Upload size={32}/><b>{upload||'Choose a product photo'}</b><span>JPG, PNG, or WebP · stays in this browser</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>{setUpload(e.target.files?.[0]?.name||'');}}/></label>{upload&&<div className="assessment"><Pill tone="amber">Simulated result · not verified</Pill><h3>Here’s what a check could look like.</h3><p>Packaging condition: example review complete.<br/>Batch number: manual verification recommended.<br/>Authenticity: cannot be determined by this demo.</p><p>Verify seals, expiry, and batch information with the manufacturer. A photo alone cannot guarantee authenticity.</p></div>}</section></>;
- return null;}
- function FreshDeals() {
-  const visibleProducts = mode === 'retailer' ? rescueProducts : rescueProducts.filter(product => offers[product.id]?.published !== undefined);
-  return <>
-   {pageHeading('FreshDeal', mode === 'retailer' ? 'Review and publish clearance offers for your demo storefront.' : 'Shop approved clearance offers from the demo retailer.')}
-   {visibleProducts.length === 0 ? (
-    <section className="card"><div className="empty"><Tag size={28} /><h3>No offers published yet</h3><p>Approved offers from the demo retailer will appear here.</p></div></section>
-   ) : (
-    <div className="product-grid">
-     {visibleProducts.map(product => {
-      const offer = offers[product.id];
-      if (mode === 'customer') return <ProductCard key={product.id} product={product} discount={offer?.published} />;
-      const discount = offer?.draft ?? offer?.published ?? suggestedDiscount;
-      return <article className="product-card" key={product.id}>
-       <div className="product-photo"><img src={product.image} alt={product.name} /><Pill tone="amber">{offerStatus(offer)}</Pill></div>
-       <div className="product-content">
-        <h3>{product.name}</h3><p>{product.stock} available · {product.expiry} remaining</p>
-        <div className="offer-price"><strong>{money(discountedPrice(product.price, discount))}</strong><del>{money(product.price)}</del></div>
-        <button className="button full" onClick={() => openOffer(product)}><Tag size={16} />{offer ? 'Edit offer' : 'Review offer'}</button>
-       </div>
-      </article>;
-     })}
-    </div>
-   )}
-  </>;
- }
- return <div className="app-shell">
- {menuOpen&&<button className="sidebar-backdrop" aria-label="Close navigation" onClick={()=>setMenuOpen(false)}/>}
- <aside className={`sidebar ${menuOpen?'open':''}`}><a className="brand" href="#" onClick={e=>{e.preventDefault();go(mode==='retailer'?'Overview':'Discover');}}><span className="brand-mark"><Sprout size={25}/></span><span>retail<span className="brand-number">360</span><span className="brand-dot">.</span><small>A LITTLE INTELLIGENCE. EVERY DAY.</small></span></a><button className="shop-switch" onClick={()=>setModal('settings')}><span className="shop-mini"><Store size={20}/></span><span><b>{mode==='retailer'?'Neighborhood Fresh':'Your neighborhood'}</b><small>{mode==='retailer'?'Dhanmondi, Dhaka':'Shop locally. Live better.'}</small></span><ChevronDown size={15}/></button><nav aria-label="Main navigation">{activeNav.map((n,i)=><div key={n.label}>{(i===0||activeNav[i-1].group!==n.group)&&<span className="nav-group">{n.group}</span>}<button className={`nav-item ${view===n.label?'active':''}`} onClick={()=>go(n.label)}><Icon icon={n.icon}/><span>{n.label}</span>{'badge' in n&&n.badge&&<span className="nav-badge">{n.badge}</span>}{n.label==='StockMind'&&<span className="new-label">AI</span>}</button></div>)}</nav><div className="sidebar-lower"><div className="copilot-card"><span className="copilot-icon"><Sparkles size={21}/></span><b>A little help goes a long way.</b><p>Your retail copilot is<br/>one conversation away.</p><button onClick={()=>openChat()}>Ask your assistant <MessageCircle size={15}/></button></div><button className="nav-item" onClick={()=>setModal('help')}><CircleHelp size={18}/> Help & getting started</button><div className="profile"><span className="avatar sage">{initials}</span><span><b>{account.name}</b><small>{mode==='retailer'?'Shop owner':'Neighborhood shopper'}</small></span><button className="icon-button" aria-label="Profile settings" onClick={()=>setModal('settings')}><Ellipsis size={19}/></button></div></div></aside>
- <div className="main-shell"><header className="topbar"><div className="breadcrumb"><button className="icon-button mobile-menu" aria-label="Open navigation" onClick={()=>setMenuOpen(true)}><Menu size={21}/></button><span>{mode==='retailer'?'Workspace':'Marketplace'}</span><ChevronRight size={13}/><b>{view}</b></div><div className="topbar-actions"><span className="demo-chip"><span/> FRONTEND DEMO</span><button className="button secondary compact" onClick={onSignOut}>Sign out</button>{mode==='customer'&&<button className="icon-button basket-button" aria-label={`Open basket, ${cartCount} items`} onClick={()=>setModal('basket')}><ShoppingBasket size={19}/>{cartCount>0&&<span>{cartCount}</span>}</button>}<span className="top-divider"/><button className="icon-button notification-button" aria-label="View sample notifications" onClick={()=>setModal('notifications')}><Bell size={19}/><i/></button><span className="avatar small-avatar sage">{initials}</span></div></header>
- <main>{mode==='retailer'&&view!=='FreshDeal'&&RetailPage()}{view==='FreshDeal'&&FreshDeals()}{mode==='customer'&&view!=='Discover'&&view!=='FreshDeal'&&CustomerPage()}{mode==='customer'&&view==='Discover'&&<>{pageHeading('Your everyday, a little better.','Fresh finds, thoughtful prices, and the shops around you.',<button className="button secondary" onClick={()=>go('Nearby shops')}><MapPin size={16}/> Dhanmondi, Dhaka</button>)}<section className="customer-hero"><img src={photos.market} alt="An abundant real fresh produce market"/><div/><section><span className="hero-label"><Sprout size={15}/> FRESH FROM YOUR NEIGHBORHOOD</span><h2>Good food.<br/>Great neighbors.</h2><p>Discover everyday essentials from the shops that know you.</p><button className="button hero-button" onClick={()=>go('Compare baskets')}><ShoppingBasket size={16}/> Build a smarter basket</button></section></section><div className="discovery-tools"><div className="input-search"><Search size={19}/><input aria-label="Search groceries" placeholder="What’s on your shopping list?" value={query} onChange={e=>setQuery(e.target.value)}/></div><button className="button secondary" onClick={()=>go('FreshDeal')}><Tag size={16}/> Explore FreshDeals</button></div><div className="category-tabs" role="group" aria-label="Product categories">{categories.map(c=><button className={category===c?'selected':''} onClick={()=>setCategory(c)} key={c}>{c}</button>)}</div><div className="section-heading"><div><h3>Fresh picks for your everyday</h3><p>Real food photography. Illustrative products and prices.</p></div><span className="muted small">{filtered.length} products</span></div><div className="product-grid">{filtered.map(p=><ProductCard key={p.id} product={p}/>)}</div>{!filtered.length&&<div className="empty"><Search/><h3>No groceries found</h3><button className="button secondary" onClick={()=>{setQuery('');setCategory('All products');}}>Clear filters</button></div>}</>}
- <footer><span><Sprout size={14}/> A little intelligence. A better everyday.</span><span>Retail360 · Sample data & simulated AI · Round 1 prototype</span></footer></main>
- </div>
- {!chatOpen&&<button className="chat-launcher" onClick={()=>openChat()}><Sparkles size={19}/><span>Ask your copilot</span><span className="chat-launcher-tag">DEMO</span></button>}
- {chatOpen&&<section className="chat-panel" aria-label="Demo AI assistant"><div className="chat-header"><span className="chat-avatar"><Sparkles size={22}/></span><div><h3>Your retail copilot</h3><span>Scripted demo · no live AI</span></div><button className="chat-language" onClick={()=>setLang(!lang)} aria-label="Switch assistant language">{lang?'EN':'বাংলা'}</button><button className="icon-button" aria-label="Close assistant" onClick={()=>setChatOpen(false)}><X size={19}/></button></div><div className="chat-messages" aria-live="polite"><div className="chat-date">A LITTLE GUIDANCE FOR YOUR EVERYDAY</div>{messages.map((m,i)=><div key={i} className={`chat-message ${m.role}`}>{m.role==='assistant'&&<Sparkles size={16}/>}<p>{m.text}</p></div>)}{thinking&&<div className="typing">Preparing a sample response<span>•••</span></div>}<div ref={chatEnd}/></div><div className="chat-prompts">{(lang?['কি স্টক কিনব?','মেয়াদ শেষ হচ্ছে?','অফার দেখাও']:['What should I restock?','Reduce expiry waste','Find me a deal']).map(s=><button key={s} disabled={thinking} onClick={()=>sendChat(s)}>{s}</button>)}</div><form className="chat-input" onSubmit={e=>{e.preventDefault();sendChat(chatInput);}}><input aria-label="Message your demo assistant" placeholder={lang?'আপনার প্রশ্ন লিখুন…':'Ask a little question…'} value={chatInput} onChange={e=>setChatInput(e.target.value)}/><button disabled={!chatInput.trim()||thinking} aria-label="Send message"><Send size={18}/></button></form><div className="chat-disclaimer">Sample responses. No real actions or predictions.</div></section>}
- {toast&&<div className="toast" role="status"><CheckCheck size={20}/><span>{toast}</span><button className="icon-button" onClick={()=>setToast('')} aria-label="Dismiss notification"><X size={16}/></button></div>}
- {modal&&<div className="modal-backdrop" onClick={e=>{if(e.target===e.currentTarget)setModal(null);}}><div className={`modal ${modal==='basket'?'basket-modal':''}`} role="dialog" aria-modal="true" aria-labelledby="modal-title" tabIndex={-1} ref={modalRef}><div className="modal-heading"><div><span className="eyebrow">RETAIL360 · FRONTEND DEMO</span><h2 id="modal-title">{{sale:'Record a sample sale',product:'Add a sample product',basket:'Your everyday basket',notifications:'A little heads-up',settings:'Your workspace',help:'Make yourself at home',details:selected.name,freshdeal:'Set a FreshDeal discount','stock-request':'Create stock request'}[modal]}</h2></div><button className="icon-button" aria-label="Close dialog" onClick={()=>setModal(null)}><X size={21}/></button></div>
- {modal==='stock-request'&&<StockRequestForm products={products} onCreate={(product, quantity)=>{
-  stockRequests.add(product, quantity);
-  setModal(null);
-  notify('Stock request added to My Requests.');
- }}/>}
- {modal==='freshdeal'&&<OfferEditor key={selected.id} product={selected} offer={offers[selected.id]} onSave={(offer, published)=>{
-  saveOffer(selected.id, offer);
-  setModal(null);
-  notify(published ? 'Offer published to the customer demo.' : 'Discount draft saved.');
- }}/>}
- {modal==='sale'&&<form className="form" onSubmit={e=>{e.preventDefault();const data=new FormData(e.currentTarget);const id=Number(data.get('product'));const qty=Number(data.get('quantity'));const p=products.find(x=>x.id===id);if(!p||!Number.isInteger(qty)||qty<1||qty>p.stock){notify('Not enough sample stock for this sale.');return;}setProducts(ps=>ps.map(x=>x.id===id?{...x,stock:x.stock-qty}:x));setSales(s=>s+p.price*qty);setModal(null);notify(`Sample sale recorded: ${qty} ${p.unit}s of ${p.name}. Resets on refresh.`);}}><p>Update the local sample inventory. No real transaction occurs.</p><label>Product<select required name="product" onChange={e=>setSelected(products.find(p=>p.id===Number(e.target.value))!)} defaultValue={selected.id}>{products.map(p=><option key={p.id} value={p.id}>{p.name} · {p.stock} {p.unit}s available</option>)}</select></label><label>Quantity<input name="quantity" type="number" min="1" max={products.find(product=>product.id===selected.id)?.stock ?? 0} defaultValue="1" required/></label><button className="button full" type="submit"><Check size={16}/> Record demo sale</button></form>}
- {modal==='product'&&<form className="form" onSubmit={e=>{e.preventDefault();const data=new FormData(e.currentTarget);setProducts(p=>[...p,{id:Date.now(),name:String(data.get('name')),category:String(data.get('category')),price:Number(data.get('price')),stock:Number(data.get('stock')),unit:String(data.get('unit')),image:photos.market,expiry:'30 days',supplier:'Sample supplier'}]);setModal(null);notify('Product added to local demo inventory. Resets on refresh.');}}><p>New entries stay in this session only.</p><label>Product name<input required name="name" placeholder="e.g. Red lentils" maxLength={70}/></label><div className="form-row"><label>Category<select name="category">{categories.slice(1).map(c=><option key={c}>{c}</option>)}</select></label><label>Unit<select name="unit"><option>kg</option><option>litre</option><option>pack</option><option>dozen</option></select></label></div><div className="form-row"><label>Price (৳)<input required type="number" min="1" max="100000" name="price" placeholder="80"/></label><label>Stock quantity<input required type="number" min="0" max="100000" name="stock" placeholder="20"/></label></div><button className="button full" type="submit"><Plus size={16}/> Add to demo inventory</button></form>}
- {modal==='details'&&<div className="product-detail">{mode==='customer'&&<img src={selected.image} alt={selected.name}/>}<div className="between"><Pill>{selected.category}</Pill><strong>{money(selected.price)} / {selected.unit}</strong></div>{mode==='customer'&&<p>Fresh everyday essentials from a fictional neighborhood supplier. Sample product information for exploring Retail360.</p>}<dl><div><dt>Supplier</dt><dd>{selected.supplier}</dd></div><div><dt>Sample stock</dt><dd>{products.find(p=>p.id===selected.id)?.stock} {selected.unit}s</dd></div><div><dt>Illustrative shelf life</dt><dd>{selected.expiry}</dd></div></dl>{mode==='customer'&&<><div className="tags"><Pill tone="neutral">Everyday essential</Pill><Pill tone="neutral">Sample recommendation</Pill></div><button className="button full spaced" onClick={()=>{add(selected);setModal(null);}}><ShoppingBasket size={17}/> Add to demo basket</button></>}</div>}
- {modal==='basket'&&<div>{cartCount===0?<div className="empty"><ShoppingBasket size={40}/><h3>A little room for good things.</h3><p>Your basket is empty. Explore your neighborhood’s sample groceries.</p><button className="button" onClick={()=>{setModal(null);go('Discover');}}>Discover groceries</button></div>:<>{products.filter(p=>cart[p.id]).map(p=><div className="basket-row" key={p.id}><img src={p.image} alt=""/><div><b>{p.name}</b><span>{money(cartPrices[p.id]??p.price)} / {p.unit}</span></div><div className="quantity"><button aria-label={`Remove one ${p.name}`} onClick={()=>setCart(c=>({...c,[p.id]:Math.max(0,c[p.id]-1)}))}><Minus size={13}/></button><span>{cart[p.id]}</span><button aria-label={`Add one ${p.name}`} onClick={()=>setCart(c=>({...c,[p.id]:c[p.id]+1}))}><Plus size={13}/></button></div><b>{money((cartPrices[p.id]??p.price)*cart[p.id])}</b></div>)}<div className="basket-total"><span>Sample basket total</span><strong>{money(cartTotal)}</strong></div><p className="muted small">Illustrative prices. Adding a FreshDeal applies its sample price to that product in this basket. No payment or order will be submitted.</p><button className="button full" onClick={()=>{setModal(null);go('Compare baskets');setCompare(true);}}>Compare this basket</button><button className="button full secondary spaced" onClick={()=>notify('Demo checkout preview complete. No order placed and no payment taken.')}>Preview checkout</button></>}</div>}
- {modal==='notifications'&&<div className="notifications">{[{icon:Leaf,title:'Four products need a little care',text:'Review sample near-expiry stock and recovery options.',target:'Retail Rescue'},{icon:Sparkles,title:'Your weekly outlook is ready',text:'Explore illustrative reorder suggestions.',target:'StockMind'},{icon:Wallet,title:'A quick look at your baki',text:'One fictional customer has an overdue balance.',target:'Smart Baki'}].map(n=><button key={n.title} onClick={()=>{setModal(null);if(mode==='retailer')go(n.target as View);else go('FreshDeal');}}><span className="icon-tile sage"><n.icon size={20}/></span><div><b>{n.title}</b><p>{n.text}</p><small>Sample notification · just now</small></div><ChevronRight size={17}/></button>)}</div>}
- {modal==='settings'&&<div className="form"><div className="workspace-profile"><span className="shop-avatar sage"><Store size={32}/></span><h3>Neighborhood Fresh</h3><p>Fictional neighborhood grocery · Dhanmondi, Dhaka</p></div><p>Signed in as {account.email} ({mode})</p><label>Assistant language<select value={lang?'bn':'en'} onChange={e=>setLang(e.target.value==='bn')}><option value="en">English</option><option value="bn">বাংলা</option></select></label><p className="info-box">All data is sample data. Changes stay in memory and reset when you refresh.</p></div>}
- {modal==='help'&&<div className="help-content"><p>Retail360 brings your shop and your neighborhood into one thoughtful workspace.</p>{[{icon:Store,title:'Explore both sides',text:'Sign out and use the other demo account to explore the second role.'},{icon:Sparkles,title:'Try your demo copilot',text:'Ask in English or Bangla about stock, expiry, offers, or customer dues.'},{icon:Leaf,title:'Give good products a second chance',text:'Open Retail Rescue to draft discounts and StockBridge to explore sample transfers.'}].map(h=><div className="help-row" key={h.title}><span className="icon-tile sage"><h.icon size={20}/></span><div><h3>{h.title}</h3><p>{h.text}</p></div></div>)}<p className="info-box">Frontend prototype only. No live AI, payments, real orders, or external actions. All records and predictions are illustrative.</p><button className="text-button" onClick={()=>{setModal(null);notify('Photography: real photos from Unsplash. See IMAGE_CREDITS.md in the project for sources.');}}>Photography credits</button></div>}
- </div></div>}
- </div>;
 }
 
+const loop = [
+  { word: 'Predict', module: 'StockMind', text: 'Two weeks of demand, per product.', tone: 'tone-white' },
+  { word: 'Prevent', module: 'Expiry alerts', text: 'Flags units that won’t sell in time.', tone: 'tone-leaf' },
+  { word: 'Redistribute', module: 'FreshDeal and StockBridge', text: 'Marks them down or sends them next door.', tone: 'tone-accent' },
+  { word: 'Recover', module: 'Smart basket', text: 'Neighbours buy them; sales feed the forecast.', tone: 'tone-dark' },
+];
 
+function Loop() {
+  function light(e: PointerEvent<HTMLOListElement>) {
+    const card = e.pointerType === 'mouse' ? (e.target as HTMLElement).closest<HTMLElement>('.loop__card') : null;
+    if (!card) return;
+    const r = card.getBoundingClientRect();
+    card.style.setProperty('--mx', `${e.clientX - r.left}px`);
+    card.style.setProperty('--my', `${e.clientY - r.top}px`);
+  }
+  return (
+    <section id="loop" className="container band" aria-labelledby="loop-title">
+      <div className="section-head reveal">
+        <h2 id="loop-title">One loop, four moves.</h2>
+        <p className="lead">Shop owners and shoppers, one system.</p>
+      </div>
+      <ol className="loop m-0 list-none p-0" onPointerMove={light}>
+        {loop.map((s, i) => (
+          <li key={s.word} className={`loop__card ${s.tone}`}>
+            <span className="loop__n" aria-hidden="true">0{i + 1}</span>
+            <h3>{s.word}</h3>
+            <p className="mod">{s.module}</p>
+            <p>{s.text}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
 
+function Scenario() {
+  const [discount, setDiscount] = useState(25);
+  const dealPrice = discountedPrice(120, discount);
+  // Brief §10: 40 regular sales at 120, 30 cans moved at 90, 30 sold at the markdown; 100 cans cost 80 each.
+  const margin = 40 * 120 + 30 * 90 + 30 * dealPrice - 100 * 80;
+  const saved = 30 * (120 - dealPrice);
+  const [card, seen] = useSeen<HTMLDivElement>();
+  return (
+    <section id="scenario" className="band band--paper" aria-labelledby="scenario-title">
+      <div className="container scenario">
+        <div className="reveal">
+          <h2 id="scenario-title" className="h-section">Sixty cans, ten days.</h2>
+          <p className="lead mt-6">100 cans cost ৳80 and sell at ৳120. Only 40 sell before they expire.</p>
+          <p className="mt-4 text-[var(--color-ink-2)]">ShodAI sends 30 to Shapla Store at ৳90 and marks the rest down.</p>
+          <p className="note mt-6">Excludes logistics and fees.</p>
+        </div>
+        <div ref={card} className="card reveal grid gap-6 p-8 shadow-[var(--shadow-card)]">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label className="field" htmlFor="markdown">Markdown on the last 30 cans</label>
+            <span className="tag tone-leaf">SDG target 12.3</span>
+          </div>
+          <div>
+            <input id="markdown" className="range" type="range" min={10} max={50} step={5} value={discount} onChange={e => setDiscount(Number(e.target.value))} aria-valuetext={`${discount}% off, ৳${dealPrice} each`} />
+            <p className="num muted text-sm">{discount}% off, ৳{dealPrice} each</p>
+          </div>
+          <dl className="m-0 grid gap-6">
+            <div>
+              <dt className="muted text-sm">Margin on the 100 cans</dt>
+              <dd className="big-figure big-figure--sm m-0"><span aria-hidden="true"><CountUp value={seen ? margin : -3200} format={n => (n < 0 ? '−' : '') + money(Math.abs(n))} /></span><span className="visually-hidden" aria-live="polite">{margin < 0 ? '−' : ''}{money(Math.abs(margin))}</span></dd>
+            </div>
+            <div className="grid grid-cols-2 gap-6 border-t border-rule pt-5">
+              <div><dt className="muted text-sm">Without a plan</dt><dd className="num m-0 text-2xl font-semibold text-[var(--color-error)]">−{money(3200)}</dd></div>
+              <div><dt className="muted text-sm">Neighbours save</dt><dd className="num m-0 text-2xl font-semibold text-[var(--color-leaf-deep)]">{money(saved)}</dd></div>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// Both cards are worked from the sample shop's own data, so they match what the app shows after sign-in.
+const oilPlan = planning.find(p => p.productId === 'oil')!;
+const oilLeft = batches.filter(b => b.productId === 'oil').reduce((t, b) => t + b.qty, 0);
+const oilNeeded = oilPlan.forecast.slice(0, oilPlan.leadTimeDays).reduce((t, n) => t + n, 0) + oilPlan.safetyStock;
+const milkBatch = batches.find(b => b.id === 'b-milk-1')!;
+const overdue = ledger.find(a => a.id === 'l-3')!;
+const morning = [
+  { what: `Soybean oil: ${oilLeft} left, ${oilNeeded} needed before the next delivery`, act: 'Reorder' },
+  { what: `UHT milk: ${atRisk(milkBatch)} packs won’t sell by ${formatDate(milkBatch.expiresOn)}`, act: 'Mark down' },
+  { what: `${overdue.name} owes ${money(overdue.balance)}, due ${formatDate(overdue.due)}`, act: 'Remind' },
+];
+const basket = { rice: 1, eggs: 1, onion: 1, milk: 2 };
+const quotes = compareBasket(basket, shopPrices, shops.map(s => s.id)).quotes.sort((a, b) => b.total - a.total);
+const cheapest = quotes[quotes.length - 1];
+
+function Sides() {
+  const [prices, seen] = useSeen<HTMLUListElement>();
+  return (
+    <section id="sides" className="container band" aria-labelledby="sides-title">
+      <h2 id="sides-title" className="h-section reveal mb-12">Two doors, one shop.</h2>
+      <div className="sides">
+        <div className="side-card on-night reveal">
+          <h3>For shop owners</h3>
+          <p className="side-card__lead">{shops[0].name}, this morning.</p>
+          <ul className="side-card__rows">{morning.map(m => <li key={m.act}><span>{m.what}</span><b className="side-card__act">{m.act}</b></li>)}</ul>
+          <Link className="btn btn--primary btn--lg" href="/signin#create-retailer">Open a shop account</Link>
+        </div>
+        <div className="side-card side-card--leaf reveal">
+          <h3>For shoppers</h3>
+          <p className="side-card__lead">Rice, eggs, onions and 2 milk, at four shops nearby.</p>
+          <ul ref={prices} className="side-card__prices" data-on={seen || undefined} style={{ '--best': quotes.indexOf(cheapest), '--rows': quotes.length } as React.CSSProperties}>{quotes.map(q => (
+            <li key={q.shopId} data-best={q === cheapest || undefined}>
+              <span>{shops.find(s => s.id === q.shopId)!.name}{q === cheapest && ', cheapest'}</span>
+              <b><CountUp value={seen ? q.total : 0} format={money} /></b>
+            </li>
+          ))}</ul>
+          <Link className="btn btn--night btn--lg" href="/signin#create-customer">Start shopping</Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const stack = [
+  ['Next.js', 'This frontend, on Vercel.'],
+  ['FastAPI', 'Inventory, offers, forecasts, matching.'],
+  ['Supabase', 'Postgres, pgvector, auth, realtime.'],
+  ['Gemini agent', 'Copilot tools with cited documents.'],
+];
+
+function Stack() {
+  return (
+    <section className="band band--paper" aria-labelledby="stack-title">
+      <div className="container">
+        <div className="section-head reveal">
+          <h2 id="stack-title">What runs behind it.</h2>
+          <p>One service, one database, and an agent that cites its sources.</p>
+        </div>
+        <ul className="stack-row m-0 list-none p-0">
+          {stack.map(([name, text]) => (
+            <li key={name} className="stack-item reveal">
+              <strong>{name}</strong>
+              <span>{text}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+function Footer() {
+  return (
+    <footer className="container site-footer">
+      <div className="footer-cols">
+        <div>
+          <Link href="/" className="brand" aria-label="ShodAI home"><span className="brand__mark">S</span>ShodAI</Link>
+          <p className="muted mt-4 max-w-[36ch]">Built for Aethermind 2026, FMCG and Retail.</p>
+        </div>
+        <div>
+          <p className="font-semibold">Get started</p>
+          <ul><li><Link href="/signin#create-retailer">Shop owner</Link></li><li><Link href="/signin#create-customer">Shopper</Link></li><li><Link href="/signin">Sign in</Link></li></ul>
+        </div>
+        <div>
+          <p className="font-semibold">Project</p>
+          <ul><li><a href="https://github.com/TarinRifa/Retail360">GitHub repository</a></li><li><a href="#loop">How it works</a></li></ul>
+        </div>
+        <div>
+          <p className="font-semibold">Disclosure</p>
+          <p className="muted mt-3">Built with AI coding tools; see the README.</p>
+        </div>
+      </div>
+      <p className="note mt-10">Photographs from Wikimedia Commons: {shopPhotos.map((p, i) => <span key={p.src}>{i > 0 && ', '}<a className="underline" href={p.page}>{p.author}</a> (<a className="underline" href={p.licenceUrl}>{p.licence}</a>)</span>)}. Resized for the web.</p>
+    </footer>
+  );
+}
