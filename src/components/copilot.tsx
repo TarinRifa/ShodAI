@@ -76,7 +76,7 @@ export function Copilot() {
   useEffect(() => { end.current?.scrollIntoView({ block: 'nearest' }); }, [msgs]);
 
   if (!copilotOpen) {
-    return <button type="button" className="btn btn--dark copilot-launch min-h-[48px]" onClick={() => setCopilotOpen(true)}><Sparkles size={18} aria-hidden="true" /> Ask the copilot</button>;
+    return <button type="button" className="btn btn--dark copilot-launch min-h-[48px]" onClick={() => setCopilotOpen(true)}><Sparkles size={18} aria-hidden="true" /> {bn ? 'সহকারীকে প্রশ্ন করুন' : 'Ask the copilot'}</button>;
   }
   const prompts = retailer
     ? bn ? ['কী স্টক কিনব?', 'মেয়াদ শেষ হচ্ছে কী?', 'মোট বাকি কত?'] : ['What should I restock?', 'What is about to expire?', 'Can I return milk?']
@@ -87,8 +87,8 @@ export function Copilot() {
       <header className="flex items-center gap-2 border-b border-rule px-4 py-3">
         <Sparkles size={20} aria-hidden="true" />
         <div className="flex-1">
-          <p className="font-semibold leading-tight">Copilot</p>
-          <p className="muted text-xs">Ask in English or Bangla.</p>
+          <p className="font-semibold leading-tight">{bn ? 'সহকারী' : 'Copilot'}</p>
+          <p className="muted text-xs">{bn ? 'বাংলা বা ইংরেজিতে প্রশ্ন করুন।' : 'Ask in English or Bangla.'}</p>
         </div>
         <button type="button" className="chip" aria-pressed={bn} onClick={() => setLang(bn ? 'en' : 'bn')} lang={bn ? 'en' : 'bn'}>{bn ? 'English' : 'বাংলা'}</button>
         <button type="button" className="icon-btn" aria-label="Close copilot" onClick={() => setCopilotOpen(false)}><X size={18} /></button>
@@ -97,7 +97,7 @@ export function Copilot() {
         {msgs.length === 0 && <p className="bubble bubble--bot" lang={bn ? 'bn' : 'en'}>{bn ? 'স্টক, মেয়াদ, বাকি বা দাম নিয়ে জিজ্ঞেস করুন।' : 'Ask about stock, expiry, baki or prices, in English or Bangla.'}</p>}
         {msgs.map((m, i) => (
           <div key={i} className="contents">
-            {m.tool && <p className="tool-call">Would call: {m.tool}</p>}
+            {m.tool && <p className="tool-call">{bn ? 'তথ্যের উৎস:' : 'Would call:'} {m.tool}</p>}
             <p className={`bubble ${m.role === 'me' ? 'bubble--me' : 'bubble--bot'}`}>{m.text}</p>
           </div>
         ))}

@@ -1,5 +1,7 @@
 'use client';
 
+import { useLanguage } from '@/components/language';
+
 import { useState } from 'react';
 import { Empty, PageHead, Tile } from '@/components/ui';
 import { atRisk, daysBetween, discountedPrice, formatDate, money } from '@/lib/logic';
@@ -10,6 +12,7 @@ import type { RescueDeal } from '@/lib/types';
 const kinds = { all: 'All deals', freshdeal: 'FreshDeal markdowns', 'cancelled-order': 'Cancelled orders' } as const;
 
 export default function Deals() {
+  const { t } = useLanguage();
   const { batches, products, offers, addDeal, dealLines, notify } = useDemo();
   const [kind, setKind] = useState<keyof typeof kinds>('all');
 
@@ -21,11 +24,11 @@ export default function Deals() {
 
   return (
     <>
-      <PageHead title="Rescue deals" sub="Good food that would otherwise go to waste, priced to move. The expiry date is always printed on the deal." />
+      <PageHead title={t("Rescue deals")} sub={t("Good food that would otherwise go to waste, priced to move. The expiry date is always printed on the deal.")} />
       <div className="tabs mb-8" role="group" aria-label="Deal type">
-        {(Object.keys(kinds) as (keyof typeof kinds)[]).map(k => <button key={k} type="button" className="chip" aria-pressed={kind === k} onClick={() => setKind(k)}>{kinds[k]}</button>)}
+        {(Object.keys(kinds) as (keyof typeof kinds)[]).map(k => <button key={k} type="button" className="chip" aria-pressed={kind === k} onClick={() => setKind(k)}>{t(kinds[k])}</button>)}
       </div>
-      {deals.length === 0 ? <Empty title="No deals of this kind right now." /> : (
+      {deals.length === 0 ? <Empty title={t("No deals of this kind right now.")} /> : (
         <ul className="stagger m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-6 p-0">
           {deals.map(d => {
             const p = products.find(x => x.id === d.productId)!;
@@ -37,21 +40,21 @@ export default function Deals() {
               <li key={d.id} className="card grid content-start gap-3 p-3">
                 <div className="relative">
                   <Tile product={p} />
-                  <span className="markdown markdown--stuck" style={{ top: 10, right: 10 }}>{pct}%<small>off</small></span>
+                  <span className="markdown markdown--stuck" style={{ top: 10, right: 10 }}>{pct}%<small>{t("off")}</small></span>
                 </div>
                 <div className="px-1">
-                  <p className="font-semibold">{p.name}, {p.pack}</p>
-                  <p className="text-sm">{shop.name}, {shop.distanceKm} km</p>
+                  <p className="font-semibold">{t(p.name)}, {p.pack}</p>
+                  <p className="text-sm">{shop.name}, {shop.distanceKm} {t("km")}</p>
                 </div>
                 <p className="num px-1 text-lg font-semibold">{money(d.price)} <del className="muted text-sm font-semibold">{money(d.regular)}</del></p>
                 <div className="flex flex-wrap gap-1 px-1">
-                  <span className={`tag ${days <= 2 ? 'tone-accent' : ''}`}>Expires {formatDate(d.expiresOn)}{days === 0 ? ', today' : days === 1 ? ', tomorrow' : ''}</span>
-                  {d.kind === 'cancelled-order' && <span className="tag tone-leaf">Cancelled order</span>}
+                  <span className={`tag ${days <= 2 ? 'tone-accent' : ''}`}>{t("Expires")} {formatDate(d.expiresOn)}{days === 0 ? ', today' : days === 1 ? ', tomorrow' : ''}</span>
+                  {d.kind === 'cancelled-order' && <span className="tag tone-leaf">{t("Cancelled order")}</span>}
                 </div>
                 <p className="muted px-1 text-sm">{d.note}. {d.qty} left.</p>
                 <div className="flex items-center justify-between gap-2 px-1 pb-1">
                   <span className="text-xs font-semibold">{inBasket ? `${inBasket} in basket` : ''}</span>
-                  <button type="button" className="btn btn--dark" disabled={inBasket >= d.qty} onClick={() => { addDeal({ dealId: d.id, productId: d.productId, shopId: d.shopId, price: d.price }, d.qty); notify(`${p.name} deal added. Pick up at ${shop.name}.`); }}>{inBasket >= d.qty ? 'All taken' : 'Reserve one'}</button>
+                  <button type="button" className="btn btn--dark" disabled={inBasket >= d.qty} onClick={() => { addDeal({ dealId: d.id, productId: d.productId, shopId: d.shopId, price: d.price }, d.qty); notify(`${p.name} deal added. Pick up at ${shop.name}.`); }}>{inBasket >= d.qty ? t('All taken') : t('Reserve one')}</button>
                 </div>
               </li>
             );

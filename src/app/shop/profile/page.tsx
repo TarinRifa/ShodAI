@@ -1,5 +1,7 @@
 'use client';
 
+import { useLanguage } from '@/components/language';
+
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { UserRound } from 'lucide-react';
@@ -15,6 +17,7 @@ export default function ShopperProfile() {
 }
 
 function ProfileForm({ account }: { account: Account }) {
+  const { t } = useLanguage();
   const { updateProfile, notify, signOut, favorites, products, cart, dealLines } = useDemo();
   const [name, setName] = useState(account.name);
   const [phone, setPhone] = useState(account.phone ?? '');
@@ -32,40 +35,40 @@ function ProfileForm({ account }: { account: Account }) {
 
   return (
     <>
-      <PageHead title="Your profile" sub="How shops reach you when you reserve a pickup." />
+      <PageHead title={t("Your profile")} sub={t("How shops reach you when you reserve a pickup.")} />
       <div className="profile">
-        <aside className="profile-card side-card--leaf" aria-label="Profile summary">
+        <aside className="profile-card side-card--leaf" aria-label={t("Profile summary")}>
           <span className="avatar" aria-hidden="true">{initials(name || 'S')}</span>
           <h2>{name || 'Shopper'}</h2>
           <dl>
-            <div><dt>Area</dt><dd>{area || 'Not set'}</dd></div>
-            <div><dt>Mobile</dt><dd className="num">{phone || 'Not set'}</dd></div>
-            <div><dt>In your basket</dt><dd className="num">{inBasket} item{inBasket === 1 ? '' : 's'}</dd></div>
+            <div><dt>{t("Area")}</dt><dd>{area || 'Not set'}</dd></div>
+            <div><dt>{t("Mobile")}</dt><dd className="num">{phone || 'Not set'}</dd></div>
+            <div><dt>{t("In your basket")}</dt><dd className="num">{inBasket} item{inBasket === 1 ? '' : 's'}</dd></div>
           </dl>
         </aside>
         <div className="grid gap-4">
           <form className="grid gap-4" onSubmit={save} noValidate aria-label="Edit profile">
             <section className="card form-section" aria-labelledby="you-title">
-              <h2 id="you-title"><UserRound size={18} className="text-[var(--color-accent)]" aria-hidden="true" />Your details</h2>
+              <h2 id="you-title"><UserRound size={18} className="text-[var(--color-accent)]" aria-hidden="true" />{t("Your details")}</h2>
               <div className="form-grid">
-                <label className="field span-2">Full name<input className="input" name="name" autoComplete="name" maxLength={60} value={name} onChange={e => setName(e.target.value)} /></label>
-                <label className="field"><span>Mobile number <span className="opt">(optional)</span></span><input className="input" type="tel" name="phone" autoComplete="tel" inputMode="tel" maxLength={16} value={phone} onChange={e => setPhone(e.target.value)} placeholder="01712-345678" /></label>
-                <label className="field"><span>Your area <span className="opt">(optional)</span></span><input className="input" name="area" list="areas" maxLength={60} value={area} onChange={e => setArea(e.target.value)} placeholder="Mohammadpur" /></label>
-                <label className="field span-2">Email<input className="input" type="email" value={account.email} readOnly aria-describedby="email-note" /><small id="email-note">Your sign-in email can’t be changed here.</small></label>
+                <label className="field span-2">{t("Full name")}<input className="input" name="name" autoComplete="name" maxLength={60} value={name} onChange={e => setName(e.target.value)} /></label>
+                <label className="field"><span>{t("Mobile number")} <span className="opt">{t("(optional)")}</span></span><input className="input" type="tel" name="phone" autoComplete="tel" inputMode="tel" maxLength={16} value={phone} onChange={e => setPhone(e.target.value)} placeholder="01712-345678" /></label>
+                <label className="field"><span>{t("Your area")} <span className="opt">{t("(optional)")}</span></span><input className="input" name="area" list="areas" maxLength={60} value={area} onChange={e => setArea(e.target.value)} placeholder="Mohammadpur" /></label>
+                <label className="field span-2">{t("Email")}<input className="input" type="email" value={account.email} readOnly aria-describedby="email-note" /><small id="email-note">{t("Your sign-in email can’t be changed here.")}</small></label>
               </div>
             </section>
             <AreaList />
             <p className="min-h-[1lh] text-sm" role="alert">{error && <span className="error-text">{error}</span>}</p>
             <div className="flex flex-wrap gap-2">
-              <button type="submit" className="btn btn--primary btn--lg">Save changes</button>
-              <button type="button" className="btn btn--lg" onClick={signOut}>Sign out</button>
+              <button type="submit" className="btn btn--primary btn--lg">{t("Save changes")}</button>
+              <button type="button" className="btn btn--lg" onClick={signOut}>{t("Sign out")}</button>
             </div>
           </form>
           <section className="card form-section" aria-labelledby="saved-title">
-            <h2 id="saved-title">Saved products</h2>
+            <h2 id="saved-title">{t("Saved products")}</h2>
             {saved.length === 0
-              ? <p className="muted text-sm">Nothing saved yet. Tap the heart on a product in <Link className="text-[var(--color-accent-deep)]" href="/shop">Discover</Link>.</p>
-              : <ul className="m-0 grid list-none gap-3 p-0">{saved.map(p => <li key={p.id} className="flex items-center gap-3"><Tile product={p} small /><span className="text-sm"><span className="block font-medium">{p.name}</span><span className="muted">{p.pack}</span></span></li>)}</ul>}
+              ? <p className="muted text-sm">Nothing saved yet. Tap the heart on a product in <Link className="text-[var(--color-accent-deep)]" href="/shop">{t("Discover")}</Link>.</p>
+              : <ul className="m-0 grid list-none gap-3 p-0">{saved.map(p => <li key={p.id} className="flex items-center gap-3"><Tile product={p} small /><span className="text-sm"><span className="block font-medium">{t(p.name)}</span><span className="muted">{p.pack}</span></span></li>)}</ul>}
           </section>
         </div>
       </div>
