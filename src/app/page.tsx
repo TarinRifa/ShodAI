@@ -1,10 +1,13 @@
 'use client';
 
+import { LanguageSwitch, useLanguage } from '@/components/language';
+
 import Link from 'next/link';
+import { Facebook, Instagram, Linkedin, Mail, MapPin, Phone, Youtube } from 'lucide-react';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { NeighbourhoodMap } from '@/components/neighbourhood-map';
 import { PhotoBackdrop } from '@/components/photo-backdrop';
-import { shopPhotos } from '@/lib/photos';
+import { purposePhotos, shopPhotos } from '@/lib/photos';
 import { CountUp, Tile, useReducedMotion } from '@/components/ui';
 import { batches, ledger, planning, products, shopPrices, shops } from '@/lib/mock-data';
 import { atRisk, compareBasket, discountedPrice, formatDate, money } from '@/lib/logic';
@@ -25,25 +28,27 @@ function useSeen<T extends Element>() {
 }
 
 export default function Landing() {
+  const { t } = useLanguage();
   const { account } = useDemo();
   const home = account ? (account.role === 'retailer' ? '/retailer' : '/shop') : null;
   return (
     <>
-      <a className="skip" href="#main">Skip to content</a>
+      <a className="skip" href="#main">{t("Skip to content")}</a>
       <div className="on-night landing-top">
         <PhotoBackdrop captions />
         <div className="container">
           <nav className="site-nav" aria-label="Site">
-            <Link href="/" className="brand" aria-label="ShodAI home"><span className="brand__mark">S</span>ShodAI</Link>
+            <Link href="/" className="brand" aria-label="ShodAI home"><span className="brand__mark" aria-hidden="true" />ShodAI</Link>
             <div className="site-nav__links">
-              <a href="#loop">How it works</a>
-              <a href="#scenario">The numbers</a>
-              <a href="#sides">Shops and shoppers</a>
+              <a href="#loop">{t("How it works")}</a>
+              <a href="#scenario">{t("The numbers")}</a>
+              <a href="#sides">{t("Shops and shoppers")}</a>
             </div>
             <div className="flex items-center gap-2">
-              {home ? <Link className="btn btn--primary" href={home}>Open my workspace</Link> : <>
-                <Link className="btn btn--night max-sm:hidden" href="/signin">Sign in</Link>
-                <Link className="btn btn--primary" href="/signin#create">Get started</Link>
+              <LanguageSwitch />
+              {home ? <Link className="btn btn--primary" href={home}>{t("Open my workspace")}</Link> : <>
+                <Link className="btn btn--night max-sm:hidden" href="/signin">{t("Sign in")}</Link>
+                <Link className="btn btn--primary" href="/signin#create">{t("Get started")}</Link>
               </>}
             </div>
           </nav>
@@ -51,13 +56,13 @@ export default function Landing() {
         <main id="main">
           <section className="container hero" aria-labelledby="hero-title">
             <div>
-              <h1 id="hero-title" className="hero-title"><span>No good grocery</span> <span>goes to waste.</span></h1>
-              <p className="lead">Corner shops pass near-expiry stock to neighbours, who pay less for it.</p>
+              <h1 id="hero-title" className="hero-title"><span>{t("No good grocery")}</span> <span>{t("goes to waste.")}</span></h1>
+              <p className="lead">{t("Corner shops pass near-expiry stock to neighbours, who pay less for it.")}</p>
               <div className="hero-actions">
-                <Link className="btn btn--primary btn--lg" href="/signin#create-retailer">Start as a shop owner</Link>
-                <Link className="btn btn--night btn--lg" href="/signin#create-customer">Shop as a neighbour</Link>
+                <Link className="btn btn--primary btn--lg" href="/signin#create-retailer">{t("Start as a shop owner")}</Link>
+                <Link className="btn btn--night btn--lg" href="/signin#create-customer">{t("Shop as a neighbour")}</Link>
               </div>
-              <p className="hero-note">Already on ShodAI? <Link href="/signin">Sign in</Link></p>
+              <p className="hero-note">{t("Already on ShodAI?")} <Link href="/signin">{t("Sign in")}</Link></p>
             </div>
             <HeroScene />
           </section>
@@ -66,7 +71,7 @@ export default function Landing() {
       <Loop />
       <Scenario />
       <Sides />
-      <Stack />
+      <Purpose />
       <Footer />
     </>
   );
@@ -74,6 +79,7 @@ export default function Landing() {
 
 /** The neighbourhood map on a tilted plane, two shelf tags and the batch card lifted off it. Follows the mouse a little. */
 function HeroScene() {
+  const { t } = useLanguage();
   const [stuck, setStuck] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
   const still = useReducedMotion();
@@ -94,25 +100,25 @@ function HeroScene() {
       <div className="scene__stage" ref={stage}>
         <div className="scene__plane"><NeighbourhoodMap listed={stuck} /></div>
         <div className="scene__float scene__tag scene__tag--a" style={{ top: '-12%', left: '34%', '--z': '50px', '--rz': '-3deg' } as React.CSSProperties} aria-hidden="true">
-          <b lang="bn">পাউরুটি</b><span>Sliced bread, 9 at risk</span><span className="tag tone-accent">Expires tomorrow</span>
+          <b lang="bn">পাউরুটি</b><span>{t("Sliced bread, 9 at risk")}</span><span className="tag tone-accent">{t("Expires tomorrow")}</span>
         </div>
         <div className="scene__float scene__tag scene__tag--b" style={{ top: '40%', right: '-9%', '--z': '70px', '--rz': '3deg', animationDelay: '-3s' } as React.CSSProperties} aria-hidden="true">
-          <b lang="bn">দুধ</b><span>UHT milk, 12 at risk</span><span className="tag tone-accent">2 days left</span>
+          <b lang="bn">দুধ</b><span>{t("UHT milk, 12 at risk")}</span><span className="tag tone-accent">{t("2 days left")}</span>
         </div>
         <figure className="scene__float scene__card m-0">
           <div className="card relative grid gap-3">
             <div className="flex items-center gap-3">
               <div className="w-24 shrink-0"><Tile product={condensed} fill="tone-paper" /></div>
               <div className="min-w-0">
-                <p className="font-semibold leading-tight">Condensed milk, 397 g</p>
+                <p className="font-semibold leading-tight">{t("Condensed milk, 397 g")}</p>
                 <p className="num mt-1 text-lg font-semibold">{stuck ? <>{money(price)} <del className="muted text-sm font-medium">{money(120)}</del></> : money(120)}</p>
               </div>
             </div>
             <p className="muted text-sm" aria-live="polite">{stuck ? 'Listed for shoppers within 2 km.' : '60 of 100 cans won’t sell by 15 Dec.'}</p>
             <button type="button" className="btn btn--dark w-full" onClick={() => setStuck(s => !s)} aria-pressed={stuck}>{stuck ? 'Peel it off' : 'Stick a 25% markdown'}</button>
-            {stuck && <span className="markdown markdown--stuck" style={{ top: -30, right: -24 }}>25%<small>off</small></span>}
+            {stuck && <span className="markdown markdown--stuck" style={{ top: -30, right: -24 }}>25%<small>{t("off")}</small></span>}
           </div>
-          <figcaption className="visually-hidden">A batch at Nabil Store, Mohammadpur.</figcaption>
+          <figcaption className="visually-hidden">{t("A batch at Nabil Store, Mohammadpur.")}</figcaption>
         </figure>
       </div>
       </div>
@@ -128,6 +134,7 @@ const loop = [
 ];
 
 function Loop() {
+  const { t } = useLanguage();
   function light(e: PointerEvent<HTMLOListElement>) {
     const card = e.pointerType === 'mouse' ? (e.target as HTMLElement).closest<HTMLElement>('.loop__card') : null;
     if (!card) return;
@@ -138,16 +145,16 @@ function Loop() {
   return (
     <section id="loop" className="container band" aria-labelledby="loop-title">
       <div className="section-head reveal">
-        <h2 id="loop-title">One loop, four moves.</h2>
-        <p className="lead">Shop owners and shoppers, one system.</p>
+        <h2 id="loop-title">{t("One loop, four moves.")}</h2>
+        <p className="lead">{t("Shop owners and shoppers, one system.")}</p>
       </div>
       <ol className="loop m-0 list-none p-0" onPointerMove={light}>
         {loop.map((s, i) => (
           <li key={s.word} className={`loop__card ${s.tone}`}>
             <span className="loop__n" aria-hidden="true">0{i + 1}</span>
-            <h3>{s.word}</h3>
-            <p className="mod">{s.module}</p>
-            <p>{s.text}</p>
+            <h3>{t(s.word)}</h3>
+            <p className="mod">{t(s.module)}</p>
+            <p>{t(s.text)}</p>
           </li>
         ))}
       </ol>
@@ -156,6 +163,7 @@ function Loop() {
 }
 
 function Scenario() {
+  const { t } = useLanguage();
   const [discount, setDiscount] = useState(25);
   const dealPrice = discountedPrice(120, discount);
   // Brief §10: 40 regular sales at 120, 30 cans moved at 90, 30 sold at the markdown; 100 cans cost 80 each.
@@ -166,14 +174,14 @@ function Scenario() {
     <section id="scenario" className="band band--paper" aria-labelledby="scenario-title">
       <div className="container scenario">
         <div className="reveal">
-          <h2 id="scenario-title" className="h-section">Sixty cans, ten days.</h2>
-          <p className="lead mt-6">100 cans cost ৳80 and sell at ৳120. Only 40 sell before they expire.</p>
-          <p className="mt-4 text-[var(--color-ink-2)]">ShodAI sends 30 to Shapla Store at ৳90 and marks the rest down.</p>
-          <p className="note mt-6">Excludes logistics and fees.</p>
+          <h2 id="scenario-title" className="h-section">{t("Sixty cans, ten days.")}</h2>
+          <p className="lead mt-6">{t("100 cans cost ৳80 and sell at ৳120. Only 40 sell before they expire.")}</p>
+          <p className="mt-4 text-[var(--color-ink-2)]">{t("ShodAI sends 30 to Shapla Store at ৳90 and marks the rest down.")}</p>
+          <p className="note mt-6">{t("Excludes logistics and fees.")}</p>
         </div>
         <div ref={card} className="card reveal grid gap-6 p-8 shadow-[var(--shadow-card)]">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <label className="field" htmlFor="markdown">Markdown on the last 30 cans</label>
+            <label className="field" htmlFor="markdown">{t("Markdown on the last 30 cans")}</label>
             <span className="tag tone-leaf">SDG target 12.3</span>
           </div>
           <div>
@@ -182,12 +190,12 @@ function Scenario() {
           </div>
           <dl className="m-0 grid gap-6">
             <div>
-              <dt className="muted text-sm">Margin on the 100 cans</dt>
+              <dt className="muted text-sm">{t("Margin on the 100 cans")}</dt>
               <dd className="big-figure big-figure--sm m-0"><span aria-hidden="true"><CountUp value={seen ? margin : -3200} format={n => (n < 0 ? '−' : '') + money(Math.abs(n))} /></span><span className="visually-hidden" aria-live="polite">{margin < 0 ? '−' : ''}{money(Math.abs(margin))}</span></dd>
             </div>
             <div className="grid grid-cols-2 gap-6 border-t border-rule pt-5">
-              <div><dt className="muted text-sm">Without a plan</dt><dd className="num m-0 text-2xl font-semibold text-[var(--color-error)]">−{money(3200)}</dd></div>
-              <div><dt className="muted text-sm">Neighbours save</dt><dd className="num m-0 text-2xl font-semibold text-[var(--color-leaf-deep)]">{money(saved)}</dd></div>
+              <div><dt className="muted text-sm">{t("Without a plan")}</dt><dd className="num m-0 text-2xl font-semibold text-[var(--color-error)]">−{money(3200)}</dd></div>
+              <div><dt className="muted text-sm">{t("Neighbours save")}</dt><dd className="num m-0 text-2xl font-semibold text-[var(--color-leaf-deep)]">{money(saved)}</dd></div>
             </div>
           </dl>
         </div>
@@ -212,19 +220,20 @@ const quotes = compareBasket(basket, shopPrices, shops.map(s => s.id)).quotes.so
 const cheapest = quotes[quotes.length - 1];
 
 function Sides() {
+  const { t } = useLanguage();
   const [prices, seen] = useSeen<HTMLUListElement>();
   return (
     <section id="sides" className="container band" aria-labelledby="sides-title">
-      <h2 id="sides-title" className="h-section reveal mb-12">Two doors, one shop.</h2>
+      <h2 id="sides-title" className="h-section reveal mb-12">{t("Two doors, one shop.")}</h2>
       <div className="sides">
         <div className="side-card on-night reveal">
-          <h3>For shop owners</h3>
+          <h3>{t("For shop owners")}</h3>
           <p className="side-card__lead">{shops[0].name}, this morning.</p>
           <ul className="side-card__rows">{morning.map(m => <li key={m.act}><span>{m.what}</span><b className="side-card__act">{m.act}</b></li>)}</ul>
-          <Link className="btn btn--primary btn--lg" href="/signin#create-retailer">Open a shop account</Link>
+          <Link className="btn btn--primary btn--lg" href="/signin#create-retailer">{t("Open a shop account")}</Link>
         </div>
         <div className="side-card side-card--leaf reveal">
-          <h3>For shoppers</h3>
+          <h3>{t("For shoppers")}</h3>
           <p className="side-card__lead">Rice, eggs, onions and 2 milk, at four shops nearby.</p>
           <ul ref={prices} className="side-card__prices" data-on={seen || undefined} style={{ '--best': quotes.indexOf(cheapest), '--rows': quotes.length } as React.CSSProperties}>{quotes.map(q => (
             <li key={q.shopId} data-best={q === cheapest || undefined}>
@@ -232,63 +241,117 @@ function Sides() {
               <b><CountUp value={seen ? q.total : 0} format={money} /></b>
             </li>
           ))}</ul>
-          <Link className="btn btn--night btn--lg" href="/signin#create-customer">Start shopping</Link>
+          <Link className="btn btn--night btn--lg" href="/signin#create-customer">{t("Start shopping")}</Link>
         </div>
       </div>
     </section>
   );
 }
 
-const stack = [
-  ['Next.js', 'This frontend, on Vercel.'],
-  ['FastAPI', 'Inventory, offers, forecasts, matching.'],
-  ['Supabase', 'Postgres, pgvector, auth, realtime.'],
-  ['Gemini agent', 'Copilot tools with cited documents.'],
+const benefits = [
+  ['Catch waste early', 'Spot slow-moving batches while there is still time to sell them.'],
+  ['Protect shop earnings', 'Recover value through a markdown, a nearby transfer, or an eligible return.'],
+  ['Help neighbours save', 'Give shoppers a way to find nearby offers with prices and expiry dates up front.'],
 ];
 
-function Stack() {
+function Purpose() {
+  const { t } = useLanguage();
   return (
-    <section className="band band--paper" aria-labelledby="stack-title">
+    <section className="band band--paper" aria-labelledby="purpose-title">
       <div className="container">
         <div className="section-head reveal">
-          <h2 id="stack-title">What runs behind it.</h2>
-          <p>One service, one database, and an agent that cites its sources.</p>
+          <h2 id="purpose-title">{t("Why we built ShodAI.")}</h2>
+          <p>{t("Good food should reach a neighbour before it goes to waste.")}</p>
         </div>
         <ul className="stack-row m-0 list-none p-0">
-          {stack.map(([name, text]) => (
-            <li key={name} className="stack-item reveal">
-              <strong>{name}</strong>
-              <span>{text}</span>
-            </li>
-          ))}
+          {benefits.map(([name, text], i) => {
+            const photo = purposePhotos[i];
+            return (
+              <li key={name} className="reveal">
+                <article className="purpose-card">
+                  <figure className="purpose-card__media">
+                    <img src={photo.src} alt={photo.place} loading="lazy" style={photo.position ? { objectPosition: photo.position } : undefined} />
+                    <span className="purpose-card__num" aria-hidden="true">0{i + 1}</span>
+                  </figure>
+                  <div className="purpose-card__body">
+                    <strong>{t(name)}</strong>
+                    <span>{t(text)}</span>
+                  </div>
+                </article>
+              </li>
+            );
+          })}
         </ul>
       </div>
     </section>
   );
 }
 
+const footerSocial = [
+  { label: 'Facebook', Icon: Facebook },
+  { label: 'Instagram', Icon: Instagram },
+  { label: 'LinkedIn', Icon: Linkedin },
+  { label: 'YouTube', Icon: Youtube },
+];
+
 function Footer() {
+  const { t } = useLanguage();
   return (
     <footer className="container site-footer">
       <div className="footer-cols">
         <div>
-          <Link href="/" className="brand" aria-label="ShodAI home"><span className="brand__mark">S</span>ShodAI</Link>
-          <p className="muted mt-4 max-w-[36ch]">Built for Aethermind 2026, FMCG and Retail.</p>
+          <Link href="/" className="brand" aria-label="ShodAI home"><span className="brand__mark" aria-hidden="true" />ShodAI</Link>
+          <p className="muted mt-4 max-w-[36ch]">Rescue near-expiry groceries in your neighbourhood. Corner shops sell more, neighbours pay less, less food goes to waste.</p>
+          {/* PLACEHOLDER: point these at the real ShodAI social pages. */}
+          <ul className="footer-social" aria-label="ShodAI on social media">
+            {footerSocial.map(({ label, Icon }) => (
+              <li key={label}><a href="#" aria-label={label}><Icon size={18} aria-hidden="true" /></a></li>
+            ))}
+          </ul>
         </div>
         <div>
-          <p className="font-semibold">Get started</p>
-          <ul><li><Link href="/signin#create-retailer">Shop owner</Link></li><li><Link href="/signin#create-customer">Shopper</Link></li><li><Link href="/signin">Sign in</Link></li></ul>
+          <p className="font-semibold">Product</p>
+          <ul>
+            <li><a href="#loop">{t("How it works")}</a></li>
+            <li><a href="#scenario">{t("The numbers")}</a></li>
+            <li><a href="#sides">{t("Shops and shoppers")}</a></li>
+            <li><Link href="/signin#create-retailer">For shop owners</Link></li>
+            <li><Link href="/signin#create-customer">For shoppers</Link></li>
+          </ul>
         </div>
         <div>
-          <p className="font-semibold">Project</p>
-          <ul><li><a href="https://github.com/TarinRifa/Retail360">GitHub repository</a></li><li><a href="#loop">How it works</a></li></ul>
+          <p className="font-semibold">Company</p>
+          <ul>
+            <li><a href="#purpose-title">About us</a></li>
+            <li><a href="#">Careers</a></li>
+            <li><a href="#">Press</a></li>
+            <li><a href="https://github.com/TarinRifa/ShodAI">GitHub</a></li>
+          </ul>
         </div>
         <div>
-          <p className="font-semibold">Disclosure</p>
-          <p className="muted mt-3">Built with AI coding tools; see the README.</p>
+          <p className="font-semibold">Support</p>
+          <ul>
+            <li><a href="#">Help centre</a></li>
+            <li><Link href="/signin">{t("Sign in")}</Link></li>
+            <li><a href="#">Privacy policy</a></li>
+            <li><a href="#">Terms of service</a></li>
+          </ul>
+        </div>
+        <div>
+          <p className="font-semibold">Contact</p>
+          {/* PLACEHOLDER: replace with the real email, phone and office address. */}
+          <ul className="footer-contact">
+            <li><Mail size={16} aria-hidden="true" /><a href="mailto:hello@shodai.example">hello@shodai.example</a></li>
+            <li><Phone size={16} aria-hidden="true" /><span>+880 1XXX-XXXXXX</span></li>
+            <li><MapPin size={16} aria-hidden="true" /><span>House XX, Road XX, Gulshan, Dhaka 1212, Bangladesh</span></li>
+          </ul>
         </div>
       </div>
-      <p className="note mt-10">Photographs from Wikimedia Commons: {shopPhotos.map((p, i) => <span key={p.src}>{i > 0 && ', '}<a className="underline" href={p.page}>{p.author}</a> (<a className="underline" href={p.licenceUrl}>{p.licence}</a>)</span>)}. Resized for the web.</p>
+      <div className="footer-bottom">
+        <p>© 2026 ShodAI. All rights reserved.</p>
+        <p>Made in Dhaka for Aethermind 2026, FMCG and Retail. Built with AI coding tools; see the README.</p>
+      </div>
+      <p className="note mt-6">Photographs from Wikimedia Commons: {[...shopPhotos, ...purposePhotos].map((p, i) => <span key={p.src}>{i > 0 && ', '}<a className="underline" href={p.page}>{p.author}</a> (<a className="underline" href={p.licenceUrl}>{p.licence}</a>)</span>)}. Resized, some cropped, for the web.</p>
     </footer>
   );
 }
