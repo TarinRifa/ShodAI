@@ -3,7 +3,11 @@
 // today every value comes from src/lib/mock-data.ts. Money is whole BDT.
 
 export type Role = 'retailer' | 'customer';
-export type Account = { name: string; email: string; role: Role };
+export const shopTypes = ['Grocery', 'Pharmacy', 'Super shop', 'General store'] as const;
+export type ShopType = (typeof shopTypes)[number];
+/** What a shop owner registers about their shop; the backend's `shops` row. */
+export type ShopProfile = { name: string; type: ShopType; area: string; address: string; hours: string; licence: string };
+export type Account = { name: string; email: string; role: Role; phone?: string; area?: string; shop?: ShopProfile };
 
 export type Category = 'Staples' | 'Dairy & eggs' | 'Bakery & snacks' | 'Vegetables' | 'Fruit' | 'Drinks';
 

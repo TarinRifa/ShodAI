@@ -35,7 +35,7 @@ export function RecordSale({ open, onClose }: { open: boolean; onClose: () => vo
         </label>
         <p className="min-h-[1lh]" role="alert">{error && <span className="error-text">{error}</span>}</p>
         <button type="submit" className="btn btn--primary justify-self-start" disabled={!pid}>Record sale</button>
-        <p className="demo-note">Stock leaves the earliest-expiring batch first.</p>
+        <p className="note">Stock leaves the earliest-expiring batch first.</p>
       </form>
     </Dialog>
   );

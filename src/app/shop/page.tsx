@@ -38,16 +38,16 @@ export default function Discover() {
           <button type="button" className="btn" onClick={() => { setQuery(''); setCat('All'); }}>Show everything</button>
         </Empty>
       ) : (
-        <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-4 p-0 sm:grid-cols-[repeat(auto-fill,minmax(210px,1fr))] sm:gap-6">
+        <ul className="stagger m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-4 p-0 sm:grid-cols-[repeat(auto-fill,minmax(210px,1fr))] sm:gap-6">
           {list.map(p => {
             const o = offers(p.id);
             const fav = favorites.includes(p.id);
             return (
-              <li key={p.id} className="diecut lift grid content-start gap-2 p-3">
+              <li key={p.id} className="card lift grid content-start gap-2 p-3">
                 <button type="button" className="rounded-xl text-left" onClick={() => setDetail(p)} aria-label={`${p.name} details`}><Tile product={p} /></button>
                 <div className="flex items-start justify-between gap-2 px-1">
                   <div>
-                    <p className="font-extrabold leading-tight">{p.name}</p>
+                    <p className="font-semibold leading-tight">{p.name}</p>
                     <p className="muted text-sm">{p.pack}</p>
                   </div>
                   <button type="button" className="icon-btn -mr-1 -mt-1" aria-pressed={fav} aria-label={fav ? `Unsave ${p.name}` : `Save ${p.name}`} onClick={() => toggleFavorite(p.id)}>
@@ -55,10 +55,10 @@ export default function Discover() {
                   </button>
                 </div>
                 <div className="flex items-center justify-between gap-2 px-1 pb-1">
-                  <p className="text-sm"><span className="num block text-lg font-extrabold">{money(o[0].price)}</span>at {o[0].shop.name}</p>
-                  <button type="button" className="icon-btn fill-ink" aria-label={`Add ${p.name} to basket`} onClick={() => add(p)}><Plus size={18} /></button>
+                  <p className="text-sm"><span className="num block text-lg font-semibold">{money(o[0].price)}</span>at {o[0].shop.name}</p>
+                  <button type="button" className="icon-btn tone-dark" aria-label={`Add ${p.name} to basket`} onClick={() => add(p)}><Plus size={18} /></button>
                 </div>
-                {cart[p.id] ? <p className="px-1 text-xs font-bold">{cart[p.id]} in basket</p> : null}
+                {cart[p.id] ? <p className="px-1 text-xs font-semibold">{cart[p.id]} in basket</p> : null}
               </li>
             );
           })}
@@ -71,7 +71,7 @@ export default function Discover() {
           <p>{detail.category}. Shelf prices for the same pack size at each shop.</p>
           <div className="table-wrap"><table className="table">
             <thead><tr><th>Shop</th><th>Distance</th><th className="r">Price</th></tr></thead>
-            <tbody>{shops.map(s => { const pr = shopPrices[detail.id]?.[s.id]; return <tr key={s.id}><td className="font-bold">{s.name}</td><td>{s.distanceKm} km</td><td className="r">{pr == null ? 'Not stocked' : money(pr)}</td></tr>; })}</tbody>
+            <tbody>{shops.map(s => { const pr = shopPrices[detail.id]?.[s.id]; return <tr key={s.id}><td className="font-semibold">{s.name}</td><td>{s.distanceKm} km</td><td className="r">{pr == null ? 'Not stocked' : money(pr)}</td></tr>; })}</tbody>
           </table></div>
           <button type="button" className="btn btn--primary justify-self-start" onClick={() => { add(detail); setDetail(null); }}>Add to basket</button>
         </>}

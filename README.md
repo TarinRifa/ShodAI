@@ -29,7 +29,7 @@ npm run build
 | Shop owner (Nabil Ahmed, Nabil Store) | `nabil@retail360.local` | `/retailer` |
 | Shopper (Sadia Rahman) | `sadia@retail360.local` | `/shop` |
 
-Pick either account under **Quick access** on the sign-in page; it fills in the email and the shared password (`Retail360Demo!`). You can also create an account with any email and a password of 8 or more characters. Accounts live only in this browser.
+The landing page (`/`) leads to sign-in and sign-up (`/signin`). Pick either account under **Quick access** on the sign-in page; it fills in the email and the shared password (`Retail360Demo!`). You can also create an account with any email and a password of 8 or more characters. A shop owner also gives a mobile number, the shop's name, type (grocery, pharmacy, super shop, general store), area and street address; opening hours and a trade licence number are optional. Both sides have a **Profile** page to edit these details. Accounts live only in this browser, and every shop account sees the same sample stock.
 
 The demo day is fixed at **Saturday 5 Dec 2026** so the numbers repeat.
 
@@ -97,12 +97,14 @@ Endpoint paths will be fixed during the build window. None are called here.
 
 ## Design
 
-Theme: **Sticker**.
+Theme: **Saffron night**.
 
-- **Colours:** warm paper, ink, one hot-pink accent and lime.
-- **Product tiles:** typographic Bangla price tags stand in for stock photos.
-- **Signature element:** the markdown sticker a shop owner stamps on an at-risk batch, which shoppers then see.
-- **Fonts:** Bowlby One SC for display, Sofia Sans for body text, Anek Bangla for Bangla.
+- **Colours:** porcelain base with espresso for the sidebar, hero and dark bands; one saffron accent; a sage-leaf green for fresh produce and settled states (paid, approved). 1px borders, soft shadows, 8–12px corners. All values live in `src/app/styles/tokens.css`.
+- **Product tiles:** typographic Bangla price tags, not product photos.
+- **Shop photographs:** five real grocery and super-shop photos from Bangladesh crossfade slowly behind the landing hero and the sign-in panel, under a dark tint so the text stays readable.
+- **Signature element:** the markdown sticker a shop owner stamps on an at-risk batch. On the landing page it travels across a small neighbourhood map to the shops nearby.
+- **Motion:** the photo crossfade with a slow zoom, a tilted map plane with floating shelf tags in the hero (it follows the mouse a little), a count-up on Today, bars that grow, one scroll reveal. Everything stops under `prefers-reduced-motion`.
+- **Fonts:** Instrument Serif for headings, Manrope for the interface, Hind Siliguri for Bangla.
 
 ## Tools and AI disclosure
 
@@ -111,6 +113,12 @@ Theme: **Sticker**.
 - **AI coding assistant:** Claude Code (Anthropic) wrote this frontend, guided by the team's brief.
 - **Design skill:** the Hallmark design skill set the theme and ran the design lint.
 - **No AI-generated images are used.**
+- **Photographs** (in `public/photos/`, credited on the landing page too; resized for the web, and the Khulna photo cropped from portrait to landscape; the CC BY-SA ones stay under CC BY-SA 4.0):
+  - [Supermarket in Dhaka, November 2017 (03)](https://commons.wikimedia.org/wiki/File:Supermarket_in_Dhaka,_November_2017_03.jpg) by Kritzolina, CC BY-SA 4.0
+  - [Supermarket in Dhaka, November 2017 (02)](https://commons.wikimedia.org/wiki/File:Supermarket_in_Dhaka,_November_2017_02.jpg) by Kritzolina, CC BY-SA 4.0
+  - [Sundries Merchant](https://commons.wikimedia.org/wiki/File:Sundries_Merchant_(27708842611).jpg) by David Stanley, CC BY 2.0
+  - [Naga bazar shopping centre](https://commons.wikimedia.org/wiki/File:Naga_bazar_shopping_centre.jpg) by NagaBazarRajshahi, CC BY-SA 4.0
+  - [Grocery shop interior with packaged dry goods, Khulna](https://commons.wikimedia.org/wiki/File:Grocery_shop_interior_with_packaged_dry_goods_Khulna.jpg) by TanvirSdq, CC BY-SA 4.0
 - **No external APIs are called.**
 
 ## Structure
@@ -118,8 +126,8 @@ Theme: **Sticker**.
 ```text
 src/app/page.tsx              Landing page
 src/app/signin/               Sign in / create account
-src/app/retailer/*            Shop owner workspace (9 screens)
-src/app/shop/*                Shopper side (5 screens)
+src/app/retailer/*            Shop owner workspace (9 screens and a profile)
+src/app/shop/*                Shopper side (5 screens and a profile)
 src/components/               Shell, dialogs, copilot, chart, offer editor
 src/lib/types.ts              Domain types (backend contract)
 src/lib/mock-data.ts          All sample data

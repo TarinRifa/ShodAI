@@ -76,7 +76,7 @@ export function Copilot() {
   useEffect(() => { end.current?.scrollIntoView({ block: 'nearest' }); }, [msgs]);
 
   if (!copilotOpen) {
-    return <button type="button" className="btn btn--ink copilot-launch min-h-[48px] shadow-[3px_4px_0_var(--color-accent)]" onClick={() => setCopilotOpen(true)}><Sparkles size={18} aria-hidden="true" /> Ask the copilot</button>;
+    return <button type="button" className="btn btn--dark copilot-launch min-h-[48px]" onClick={() => setCopilotOpen(true)}><Sparkles size={18} aria-hidden="true" /> Ask the copilot</button>;
   }
   const prompts = retailer
     ? bn ? ['কী স্টক কিনব?', 'মেয়াদ শেষ হচ্ছে কী?', 'মোট বাকি কত?'] : ['What should I restock?', 'What is about to expire?', 'Can I return milk?']
@@ -84,10 +84,10 @@ export function Copilot() {
 
   return (
     <section className="copilot" aria-label="Copilot">
-      <header className="flex items-center gap-2 border-b-2 border-dashed border-rule px-4 py-3">
+      <header className="flex items-center gap-2 border-b border-rule px-4 py-3">
         <Sparkles size={20} aria-hidden="true" />
         <div className="flex-1">
-          <p className="font-extrabold leading-tight">Copilot</p>
+          <p className="font-semibold leading-tight">Copilot</p>
           <p className="muted text-xs">Ask in English or Bangla.</p>
         </div>
         <button type="button" className="chip" aria-pressed={bn} onClick={() => setLang(bn ? 'en' : 'bn')} lang={bn ? 'en' : 'bn'}>{bn ? 'English' : 'বাংলা'}</button>
@@ -106,7 +106,7 @@ export function Copilot() {
       <div className="flex gap-2 overflow-x-auto px-4 pb-2">
         {prompts.map(p => <button key={p} type="button" className="chip shrink-0" onClick={() => send(p)}>{p}</button>)}
       </div>
-      <form className="flex gap-2 border-t-2 border-dashed border-rule p-3" onSubmit={e => { e.preventDefault(); send(input); }}>
+      <form className="flex gap-2 border-t border-rule p-3" onSubmit={e => { e.preventDefault(); send(input); }}>
         <input className="input" aria-label="Message the copilot" placeholder={bn ? 'প্রশ্ন লিখুন…' : 'Type a question…'} value={input} onChange={e => setInput(e.target.value)} maxLength={300} />
         <button type="submit" className="icon-btn shrink-0" aria-label="Send" disabled={!input.trim()}><Send size={18} /></button>
       </form>

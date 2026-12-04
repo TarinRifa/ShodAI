@@ -48,7 +48,7 @@ export default function Rescue() {
       <PageHead title="Retail Rescue" sub="Each batch that will not sell in time, what it is worth, and the best way to recover it. You approve every move." />
       <div className="grid gap-8 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
         <nav aria-label="Batches at risk">
-          <ul className="m-0 grid list-none gap-2 p-0">
+          <ul className="stagger m-0 grid list-none gap-2 p-0">
             {risky.map(b => {
               const p = products.find(x => x.id === b.productId)!;
               const d = daysBetween(DEMO_TODAY, b.expiresOn);
@@ -56,13 +56,13 @@ export default function Rescue() {
               return (
                 <li key={b.id}>
                   <button type="button" onClick={() => { setSelectedId(b.id); history.replaceState(null, '', `#${b.id}`); }} aria-current={on ? 'true' : undefined}
-                    className={`flex w-full items-center gap-3 rounded-2xl border-2 border-ink p-2 text-left transition-colors ${on ? 'fill-ink' : 'fill-white'}`}>
+                    className={`flex w-full items-center gap-3 rounded-lg border border-[var(--color-edge)] p-2 text-left shadow-xs transition-colors hover:border-[var(--color-faint)] ${on ? 'tone-dark' : 'tone-white'}`}>
                     <Tile product={p} small />
                     <span className="min-w-0 flex-1">
-                      <span className="block font-bold">{p.name}</span>
+                      <span className="block font-semibold">{p.name}</span>
                       <span className="block text-sm">{atRisk(b)} at risk, {d === 1 ? 'expires tomorrow' : `${d} days left`}</span>
                     </span>
-                    {offers[b.id]?.published !== undefined && <span className="tag fill-pink">{offers[b.id].published}% off</span>}
+                    {offers[b.id]?.published !== undefined && <span className="tag tone-accent">{offers[b.id].published}% off</span>}
                   </button>
                 </li>
               );
@@ -71,7 +71,7 @@ export default function Rescue() {
         </nav>
 
         <article className="grid content-start gap-6" aria-labelledby="batch-title">
-          <div className="diecut grid gap-6 p-5 md:grid-cols-[minmax(0,220px)_minmax(0,1fr)]">
+          <div className="card grid gap-6 p-5 md:grid-cols-[minmax(0,220px)_minmax(0,1fr)]">
             <div className="relative">
               <Tile product={product} />
               {offer?.published !== undefined && <span key={offer.published} className="markdown markdown--stuck" style={{ top: -14, right: -10 }}>{offer.published}%<small>off</small></span>}
@@ -84,7 +84,7 @@ export default function Rescue() {
               <p className="num flex flex-wrap items-baseline gap-x-3 gap-y-1 text-lg" aria-label={`${batch.qty} in batch minus ${batch.expectedSalesBeforeExpiry} expected sales equals ${risk} at risk`}>
                 <span><strong className="text-3xl">{batch.qty}</strong> in batch</span><span aria-hidden="true">−</span>
                 <span><strong className="text-3xl">{batch.expectedSalesBeforeExpiry}</strong> expected to sell</span><span aria-hidden="true">=</span>
-                <span className="tag fill-pink text-base">{risk} at risk</span>
+                <span className="tag tone-accent text-base">{risk} at risk</span>
               </p>
               <p className="text-sm">Without action: {money(risk * batch.costPrice)} of stock at cost goes to waste {days === 1 ? 'tomorrow' : `in ${days} days`}.</p>
             </div>
@@ -93,26 +93,26 @@ export default function Rescue() {
           <section aria-labelledby="plan-title">
             <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
               <h3 id="plan-title" className="section-title">Suggested plan, best value per unit first</h3>
-              <p className="num text-lg font-extrabold">Recovers {money(recovered)}</p>
+              <p className="num text-lg font-semibold">Recovers {money(recovered)}</p>
             </div>
-            <ol className="m-0 grid list-none gap-3 p-0">
+            <ol className="stagger m-0 grid list-none gap-3 p-0">
               {plan.map((s, i) => (
                 <li key={s.kind} className="panel grid items-center gap-3 md:grid-cols-[2rem_minmax(0,1fr)_auto_auto]">
-                  <span className="grid h-8 w-8 place-items-center rounded-full fill-lime font-extrabold" aria-hidden="true">{i + 1}</span>
+                  <span className="grid h-8 w-8 place-items-center rounded-full tone-leaf font-semibold" aria-hidden="true">{i + 1}</span>
                   <div>
-                    <p className="font-bold">{label[s.kind]}: {s.units} units</p>
+                    <p className="font-semibold">{label[s.kind]}: {s.units} units</p>
                     <p className="muted text-sm">{s.detail}. {money(s.unitValue)} each.</p>
                   </div>
-                  <p className="num font-extrabold">{money(s.value)}</p>
+                  <p className="num font-semibold">{money(s.value)}</p>
                   {done(s)
-                    ? <span className="tag fill-lime"><Check size={14} aria-hidden="true" />{s.kind === 'freshdeal' ? 'Published' : 'Drafted'}</span>
-                    : <button type="button" className="btn btn--ink" onClick={() => approve(s)}>{s.kind === 'freshdeal' ? 'Set markdown' : 'Approve'}</button>}
+                    ? <span className="tag tone-leaf"><Check size={14} aria-hidden="true" />{s.kind === 'freshdeal' ? 'Published' : 'Drafted'}</span>
+                    : <button type="button" className="btn btn--dark" onClick={() => approve(s)}>{s.kind === 'freshdeal' ? 'Set markdown' : 'Approve'}</button>}
                 </li>
               ))}
             </ol>
-            {supplier && !supplier.returnPolicy && <p className="demo-note mt-3">No return policy from {supplier.name} is on file, so a supplier return is not offered.</p>}
+            {supplier && !supplier.returnPolicy && <p className="note mt-3">No return policy from {supplier.name} is on file, so a supplier return is not offered.</p>}
             {dealUnits > 0 && <p className="mt-3 text-sm">Shoppers would save {money(dealUnits * (batch.price - discountedPrice(batch.price, pct)))} on the markdown units.</p>}
-            <p className="demo-note mt-2">Assumes every unit offered sells or is accepted; excludes transport and fees.</p>
+            <p className="note mt-2">Assumes every unit offered sells or is accepted; excludes transport and fees.</p>
           </section>
         </article>
       </div>

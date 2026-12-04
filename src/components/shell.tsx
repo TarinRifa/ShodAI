@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { BookOpen, ChartColumn, CircleHelp, Gauge, HandCoins, LogOut, Menu, Minus, Package, Plus, ShieldCheck, ShoppingBasket, Sparkles, Store, Tag, Trash2, Truck, LifeBuoy, Search, MapPin, Scale } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Copilot } from './copilot';
-import { Dialog, Tile, Toast } from './ui';
+import { Dialog, initials, Tile, Toast } from './ui';
 import { atRisk, money } from '@/lib/logic';
 import { shopPrices, shops } from '@/lib/mock-data';
 import { useDemo } from '@/lib/store';
@@ -88,19 +88,19 @@ export function RetailerShell({ children }: { children: React.ReactNode }) {
         <div className="mt-auto grid gap-1">
           <button type="button" className="side-link w-full border-0 bg-transparent text-left" onClick={() => setHelp(true)}><CircleHelp size={18} aria-hidden="true" /> How to explore</button>
           <button type="button" className="side-link w-full border-0 bg-transparent text-left" onClick={signOut}><LogOut size={18} aria-hidden="true" /> Sign out</button>
-          <div className="mt-2 rounded-xl px-2 py-2 text-sm">
-            <p className="font-bold">{account.name}</p>
-            <p className="muted">Nabil Store, Mohammadpur</p>
-          </div>
+          <Link className="side-me" href="/retailer/profile" aria-current={path === '/retailer/profile' ? 'page' : undefined}>
+            <span className="avatar" aria-hidden="true">{initials(account.name)}</span>
+            <span className="min-w-0 text-sm font-medium">{account.name}<small className="truncate">{account.shop ? `${account.shop.name}, ${account.shop.area}` : 'Profile'}</small></span>
+          </Link>
         </div>
       </aside>
       {open && <button type="button" className="scrim" aria-label="Close menu" onClick={() => setOpen(false)} />}
       <div className="workspace">
         <header className="topbar">
           <button type="button" className="icon-btn menu-btn" aria-label="Open menu" aria-expanded={open} onClick={() => setOpen(true)}><Menu size={22} /></button>
-          <p className="font-bold"><Store size={16} className="mr-1 inline align-[-2px]" aria-hidden="true" />Nabil Store</p>
+          <p className="topbar__shop"><Store size={16} aria-hidden="true" />{account.shop?.name ?? 'Your shop'}</p>
           <span className="spacer" />
-          <span className="tag fill-lime max-sm:hidden">Sat 5 Dec 2026</span>
+          <span className="topbar__date max-sm:hidden">Saturday, 5 December 2026</span>
         </header>
         <main id="main" className="page" key={path}>{children}</main>
       </div>
@@ -138,7 +138,8 @@ export function ShopShell({ children }: { children: React.ReactNode }) {
         </nav>
         <span className="spacer" />
         <button type="button" className="icon-btn" aria-label="How to explore" onClick={() => setHelp(true)}><CircleHelp size={20} /></button>
-        <button type="button" className="btn btn--ink" onClick={() => setBasket(true)} aria-label={`Basket, ${count} items`}><ShoppingBasket size={18} aria-hidden="true" /> <span className="num">{count}</span></button>
+        <button type="button" className="btn btn--dark" onClick={() => setBasket(true)} aria-label={`Basket, ${count} items`}><ShoppingBasket size={18} aria-hidden="true" /> <span key={count} className="num bump">{count}</span></button>
+        <Link className="icon-btn" href="/shop/profile" aria-label={`Profile, ${account.name}`} aria-current={path === '/shop/profile' ? 'page' : undefined}><span className="avatar" aria-hidden="true">{initials(account.name)}</span></Link>
         <button type="button" className="icon-btn" aria-label={`Sign out ${account.name}`} onClick={signOut}><LogOut size={20} /></button>
       </header>
       <main id="main" className="page" key={path}>{children}</main>
@@ -176,7 +177,7 @@ function BasketDialog({ open, onClose }: { open: boolean; onClose: () => void })
       {empty ? (
         <div className="grid justify-items-start gap-3">
           <p>Nothing here yet. Add groceries from Discover or grab a rescue deal.</p>
-          <button type="button" className="btn btn--ink" onClick={() => { close(); router.push('/shop'); }}>Go to Discover</button>
+          <button type="button" className="btn btn--dark" onClick={() => { close(); router.push('/shop'); }}>Go to Discover</button>
         </div>
       ) : step === 'basket' ? (
         <>
@@ -190,12 +191,12 @@ function BasketDialog({ open, onClose }: { open: boolean; onClose: () => void })
               <li key={p.id} className="flex items-center gap-3">
                 <Tile product={p} small />
                 <div className="min-w-0 flex-1">
-                  <p className="font-bold">{p.name}, {p.pack}</p>
+                  <p className="font-semibold">{p.name}, {p.pack}</p>
                   <p className="muted text-sm">{price(p.id) == null ? 'Not stocked here' : `${money(price(p.id)!)} each`}</p>
                 </div>
                 <div className="flex items-center gap-1">
                   <button type="button" className="icon-btn" aria-label={`One less ${p.name}`} onClick={() => setQty(p.id, cart[p.id] - 1)}>{cart[p.id] === 1 ? <Trash2 size={16} /> : <Minus size={16} />}</button>
-                  <span className="num w-6 text-center font-bold">{cart[p.id]}</span>
+                  <span className="num w-6 text-center font-semibold">{cart[p.id]}</span>
                   <button type="button" className="icon-btn" aria-label={`One more ${p.name}`} onClick={() => setQty(p.id, cart[p.id] + 1)}><Plus size={16} /></button>
                 </div>
               </li>
@@ -204,9 +205,9 @@ function BasketDialog({ open, onClose }: { open: boolean; onClose: () => void })
               const p = products.find(x => x.id === l.productId)!;
               return (
                 <li key={l.dealId} className="flex items-center gap-3">
-                  <Tile product={p} small fill="fill-pink" />
+                  <Tile product={p} small fill="tone-accent" />
                   <div className="min-w-0 flex-1">
-                    <p className="font-bold">{p.name}, rescue deal</p>
+                    <p className="font-semibold">{p.name}, rescue deal</p>
                     <p className="muted text-sm">{l.qty} × {money(l.price)} from {shops.find(s => s.id === l.shopId)?.name}</p>
                   </div>
                   <button type="button" className="icon-btn" aria-label={`Remove ${p.name} deal`} onClick={() => removeDeal(l.dealId)}><Trash2 size={16} /></button>
@@ -216,9 +217,9 @@ function BasketDialog({ open, onClose }: { open: boolean; onClose: () => void })
           </ul>
           <hr className="rule" />
           <dl className="grid gap-1 text-sm">
-            <div className="flex justify-between"><dt>Groceries at {shops.find(s => s.id === pickup)?.name}</dt><dd className="num m-0 font-bold">{money(itemsTotal)}</dd></div>
-            {dealLines.length > 0 && <div className="flex justify-between"><dt>Rescue deals</dt><dd className="num m-0 font-bold">{money(dealsTotal)}</dd></div>}
-            <div className="flex justify-between text-lg"><dt className="font-extrabold">Total</dt><dd className="num m-0 font-extrabold">{money(itemsTotal + dealsTotal)}</dd></div>
+            <div className="flex justify-between"><dt>Groceries at {shops.find(s => s.id === pickup)?.name}</dt><dd className="num m-0 font-semibold">{money(itemsTotal)}</dd></div>
+            {dealLines.length > 0 && <div className="flex justify-between"><dt>Rescue deals</dt><dd className="num m-0 font-semibold">{money(dealsTotal)}</dd></div>}
+            <div className="flex justify-between text-lg"><dt className="font-semibold">Total</dt><dd className="num m-0 font-semibold">{money(itemsTotal + dealsTotal)}</dd></div>
           </dl>
           {missing.length > 0 && <p className="text-sm">{missing.map(p => p.name).join(', ')} not stocked at this shop. Compare finds a split that covers everything.</p>}
           <div className="flex flex-wrap gap-2">
@@ -230,7 +231,7 @@ function BasketDialog({ open, onClose }: { open: boolean; onClose: () => void })
         <>
           <p>Pickup at <strong>{shops.find(s => s.id === pickup)?.name}</strong>. Groceries {money(itemsTotal)}{dealLines.length > 0 && <>, rescue deals {money(dealsTotal)} at their own shops</>}.</p>
           <fieldset className="m-0 grid gap-2 border-0 p-0">
-            <legend className="mb-2 text-sm font-bold">Payment</legend>
+            <legend className="mb-2 text-sm font-semibold">Payment</legend>
             <div className="flex flex-wrap gap-2">
               {['Cash on pickup', 'bKash', 'Nagad'].map(m => <button key={m} type="button" className="chip" aria-pressed={pay === m} onClick={() => setPay(m)}>{m}</button>)}
             </div>

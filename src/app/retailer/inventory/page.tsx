@@ -62,15 +62,15 @@ export default function Inventory() {
                 const low = stock < lowLine(p.id);
                 return (
                   <tr key={p.id}>
-                    <td><div className="flex items-center gap-3"><Tile product={p} small /><div><p className="font-bold">{p.name}</p><p className="muted text-xs">{p.pack}</p></div></div></td>
+                    <td><div className="flex items-center gap-3"><Tile product={p} small /><div><p className="font-semibold">{p.name}</p><p className="muted text-xs">{p.pack}</p></div></div></td>
                     <td>{p.category}</td>
-                    <td className="r font-bold">{stock} <span className="muted font-normal">{p.unit}s</span></td>
+                    <td className="r font-semibold">{stock} <span className="muted font-normal">{p.unit}s</span></td>
                     <td>{bs[0] ? `${formatDate(bs[0].expiresOn)} (${daysBetween(DEMO_TODAY, bs[0].expiresOn)} days)` : '—'}</td>
                     <td className="r">{bs[0] ? money(bs[0].price) : '—'}</td>
                     <td><div className="flex flex-wrap gap-1">
                       {stock === 0 ? <span className="tag">Out of stock</span> : <>
-                        {low && <span className="tag fill-lime">Low</span>}
-                        {risky && <span className="tag fill-pink">Expiry risk</span>}
+                        {low && <span className="tag">Low</span>}
+                        {risky && <span className="tag tone-accent">Expiry risk</span>}
                         {!low && !risky && <span className="tag">OK</span>}
                       </>}
                     </div></td>
@@ -89,10 +89,10 @@ export default function Inventory() {
         {shown && <div className="table-wrap"><table className="table">
           <thead><tr><th>Received</th><th>Expires</th><th className="r">Qty</th><th className="r">Cost</th><th className="r">At risk</th></tr></thead>
           <tbody>{batches.filter(b => b.productId === shown.id).map(b => (
-            <tr key={b.id}><td>{formatDate(b.receivedOn)}</td><td>{formatDate(b.expiresOn)}</td><td className="r">{b.qty}</td><td className="r">{money(b.costPrice)}</td><td className="r font-bold">{atRisk(b)}</td></tr>
+            <tr key={b.id}><td>{formatDate(b.receivedOn)}</td><td>{formatDate(b.expiresOn)}</td><td className="r">{b.qty}</td><td className="r">{money(b.costPrice)}</td><td className="r font-semibold">{atRisk(b)}</td></tr>
           ))}</tbody>
         </table></div>}
-        <p className="demo-note">Sales take the earliest-expiring batch first.</p>
+        <p className="note">Sales take the earliest-expiring batch first.</p>
       </Dialog>
 
       <Dialog open={adding} onClose={() => setAdding(false)} title="Add a product">

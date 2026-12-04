@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { CheckCheck, X } from 'lucide-react';
 import { useDemo } from '@/lib/store';
 import type { Category, Product } from '@/lib/types';
@@ -28,7 +28,7 @@ export function Dialog({ open, onClose, title, children }: { open: boolean; onCl
 }
 
 const tone: Record<Category, string> = {
-  Staples: 'fill-paper', 'Dairy & eggs': 'fill-white', 'Bakery & snacks': 'fill-paper', Vegetables: 'fill-lime', Fruit: 'fill-lime', Drinks: 'fill-ink',
+  Staples: 'tone-paper', 'Dairy & eggs': 'tone-white', 'Bakery & snacks': 'tone-paper', Vegetables: 'tone-leaf', Fruit: 'tone-leaf', Drinks: 'tone-dark',
 };
 
 /** A grocery shelf tag set in Bangla type: the product's picture in this demo, so no stock photography is needed. */
@@ -70,8 +70,40 @@ export function Toast() {
 export function Empty({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
     <div className="grid justify-items-start gap-2 py-8">
-      <p className="font-bold">{title}</p>
+      <p className="font-semibold">{title}</p>
       {children}
     </div>
   );
 }
+
+const motionQuery = '(prefers-reduced-motion: reduce)';
+/** True when the visitor asked for less motion. Server render assumes motion; the client corrects on mount. */
+export function useReducedMotion() {
+  return useSyncExternalStore(
+    cb => { const m = matchMedia(motionQuery); m.addEventListener('change', cb); return () => m.removeEventListener('change', cb); },
+    () => matchMedia(motionQuery).matches,
+    () => false,
+  );
+}
+
+/** Counts up to `value` once (and between later values); shows the value at once under reduced motion. */
+export function CountUp({ value, format = String }: { value: number; format?: (n: number) => string }) {
+  const still = useReducedMotion();
+  const [shown, setShown] = useState(0);
+  const from = useRef(0);
+  useEffect(() => {
+    if (still) { from.current = value; setShown(value); return; }
+    const start = from.current, t0 = performance.now();
+    let raf = 0;
+    const tick = (t: number) => {
+      const k = Math.min(1, (t - t0) / 900);
+      setShown(Math.round(start + (value - start) * (1 - (1 - k) ** 3)));
+      if (k < 1) raf = requestAnimationFrame(tick); else from.current = value;
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [value, still]);
+  return <span className="num">{format(shown)}</span>;
+}
+
+export const initials = (name: string) => name.trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();

@@ -23,7 +23,7 @@ export default function Knowledge() {
             <li key={d.id} className="panel grid content-start gap-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="section-title">{d.title}</h2>
-                <span className={`tag ${s?.returnPolicy ? 'fill-lime' : ''}`}>{s ? (s.returnPolicy ? 'Return policy on file' : 'No return clause') : 'Team notes'}</span>
+                <span className={`tag ${s?.returnPolicy ? 'tone-leaf' : ''}`}>{s ? (s.returnPolicy ? 'Return policy on file' : 'No return clause') : 'Team notes'}</span>
               </div>
               <blockquote className="quote">{d.excerpt}</blockquote>
               <p className="muted text-sm">Page {d.page}</p>
@@ -32,7 +32,7 @@ export default function Knowledge() {
           );
         })}
       </ul>
-      <p className="demo-note mt-6">Uploaded PDFs are split into passages and searched by meaning and keyword together, filtered to this shop’s suppliers.</p>
+      <p className="note mt-6">Uploaded PDFs are split into passages and searched by meaning and keyword together, filtered to this shop’s suppliers.</p>
     </>
   );
 }

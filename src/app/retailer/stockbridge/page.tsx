@@ -36,14 +36,14 @@ export default function StockBridge() {
                 const key = `transfer:${b?.id}`;
                 return (
                   <tr key={r.id}>
-                    <td><p className="font-bold">{shop.name}</p><p className="muted text-xs">{shop.area}, {shop.distanceKm} km</p></td>
+                    <td><p className="font-semibold">{shop.name}</p><p className="muted text-xs">{shop.area}, {shop.distanceKm} km</p></td>
                     <td><div className="flex items-center gap-3"><Tile product={p} small /><span>{r.quantity} × {p.name}</span></div></td>
-                    <td className="r font-bold">{spare}</td>
+                    <td className="r font-semibold">{spare}</td>
                     <td className="r">{b ? `${money(transferPrice(b))} each` : '—'}</td>
                     <td>
                       {drafts[key]
-                        ? <span className="tag fill-lime"><Check size={14} aria-hidden="true" />Drafted</span>
-                        : <button type="button" className="btn btn--ink" disabled={!b} onClick={() => { draft(key); notify(`Transfer of ${Math.min(r.quantity, spare)} offered to ${shop.name}.`); }}>Offer {Math.min(r.quantity, spare)}</button>}
+                        ? <span className="tag tone-leaf"><Check size={14} aria-hidden="true" />Drafted</span>
+                        : <button type="button" className="btn btn--dark" disabled={!b} onClick={() => { draft(key); notify(`Transfer of ${Math.min(r.quantity, spare)} offered to ${shop.name}.`); }}>Offer {Math.min(r.quantity, spare)}</button>}
                     </td>
                   </tr>
                 );
@@ -51,7 +51,7 @@ export default function StockBridge() {
             </tbody>
           </table>
         </div>
-        <p className="demo-note mt-3">Spare = units at risk of expiring unsold. Priced at cost plus 12.5%.</p>
+        <p className="note mt-3">Spare = units at risk of expiring unsold. Priced at cost plus 12.5%.</p>
       </section>
 
       <section aria-labelledby="mine-title">
@@ -61,12 +61,12 @@ export default function StockBridge() {
             <button type="button" className="btn" onClick={() => setOpen(true)}>Request stock</button>
           </Empty>
         ) : (
-          <ul className="m-0 grid list-none gap-0 p-0">
+          <ul className="stagger m-0 grid list-none gap-0 p-0">
             {requests.map(r => (
-              <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-dashed border-rule py-3">
+              <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-rule py-3">
                 <span><strong>{r.quantity} × {r.productName}</strong> <span className="muted text-sm">({r.unit})</span></span>
                 <span className="flex items-center gap-2">
-                  <span className={`tag ${r.status === 'open' ? 'fill-lime' : ''}`}>{r.status === 'open' ? 'Open' : 'Cancelled'}</span>
+                  <span className={`tag ${r.status === 'open' ? 'tone-leaf' : ''}`}>{r.status === 'open' ? 'Open' : 'Cancelled'}</span>
                   {r.status === 'open' && <button type="button" className="btn" onClick={() => cancelRequest(r.id)}>Cancel</button>}
                 </span>
               </li>

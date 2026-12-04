@@ -35,10 +35,10 @@ export default function Baki() {
               const late = a.balance > 0 && daysBetween(DEMO_TODAY, a.due) < 0;
               return (
                 <tr key={a.id}>
-                  <td className="font-bold">{a.name}</td>
+                  <td className="font-semibold">{a.name}</td>
                   <td className="muted">{a.phone}</td>
-                  <td className="r text-base font-extrabold">{money(a.balance)}</td>
-                  <td>{a.balance === 0 ? <span className="tag fill-lime">Paid up</span> : late ? <span className="tag fill-pink">{formatDate(a.due)}, {-daysBetween(DEMO_TODAY, a.due)} days late</span> : formatDate(a.due)}</td>
+                  <td className="r text-base font-semibold">{money(a.balance)}</td>
+                  <td>{a.balance === 0 ? <span className="tag tone-leaf">Paid up</span> : late ? <span className="tag tone-accent">{formatDate(a.due)}, {-daysBetween(DEMO_TODAY, a.due)} days late</span> : formatDate(a.due)}</td>
                   <td>{formatDate(a.lastPayment)}</td>
                   <td>
                     <div className="flex justify-end gap-2">
@@ -52,15 +52,15 @@ export default function Baki() {
           </tbody>
         </table>
       </div>
-      <p className="demo-note mt-3">Phone numbers are partly hidden for privacy.</p>
+      <p className="note mt-3">Phone numbers are partly hidden for privacy.</p>
 
       <Dialog open={!!remind} onClose={() => setRemind(null)} title="Reminder preview">
         {remind && <>
-          <blockquote lang="bn" className="m-0 rounded-2xl fill-lime p-4 text-lg leading-relaxed">
+          <blockquote lang="bn" className="m-0 rounded-lg tone-leaf p-4 text-lg leading-relaxed">
             আসসালামু আলাইকুম {remind.name.split(' ')[0]} ভাই/আপা, নাবিল স্টোরে আপনার বাকি ৳{bnDigits(remind.balance.toLocaleString('en-IN'))}। সুবিধামতো সময়ে পরিশোধ করবেন। ধন্যবাদ।
           </blockquote>
           <p className="text-sm">In English: “{remind.name.split(' ')[0]}, your balance at Nabil Store is {money(remind.balance)}. Please pay when convenient. Thank you.”</p>
-          <p className="demo-note">Goes by SMS, with an optional bKash or Nagad payment link.</p>
+          <p className="note">Goes by SMS, with an optional bKash or Nagad payment link.</p>
           <button type="button" className="btn btn--primary justify-self-start" onClick={() => { notify(`Reminder sent to ${remind.name}.`); setRemind(null); }}>Send SMS</button>
         </>}
       </Dialog>

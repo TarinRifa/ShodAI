@@ -1,13 +1,28 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
-import { Tile } from '@/components/ui';
-import { products } from '@/lib/mock-data';
-import { discountedPrice, money } from '@/lib/logic';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { NeighbourhoodMap } from '@/components/neighbourhood-map';
+import { PhotoBackdrop } from '@/components/photo-backdrop';
+import { shopPhotos } from '@/lib/photos';
+import { CountUp, Tile, useReducedMotion } from '@/components/ui';
+import { batches, ledger, planning, products, shopPrices, shops } from '@/lib/mock-data';
+import { atRisk, compareBasket, discountedPrice, formatDate, money } from '@/lib/logic';
 import { useDemo } from '@/lib/store';
 
 const condensed = products.find(p => p.id === 'condensed')!;
+
+/** True once the element has been half on screen; stays true. */
+function useSeen<T extends Element>() {
+  const ref = useRef<T>(null);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setSeen(true); io.disconnect(); } }, { threshold: 0.5 });
+    if (ref.current) io.observe(ref.current);
+    return () => io.disconnect();
+  }, []);
+  return [ref, seen] as const;
+}
 
 export default function Landing() {
   const { account } = useDemo();
@@ -15,91 +30,124 @@ export default function Landing() {
   return (
     <>
       <a className="skip" href="#main">Skip to content</a>
-      <div className="container">
-        <nav className="site-nav" aria-label="Site">
-          <Link href="/" className="brand" aria-label="Retail360 home"><span className="brand__mark">R</span>Retail360</Link>
-          <div className="flex items-center gap-2">
-            <a className="btn btn--quiet max-sm:hidden" href="#loop">How it works</a>
-            {home ? <Link className="btn" href={home}><span className="max-sm:hidden">Open my workspace</span><span className="sm:hidden">Workspace</span></Link> : <Link className="btn" href="/signin">Sign in</Link>}
-          </div>
-        </nav>
-      </div>
-      <main id="main">
-        <section className="container hero" aria-labelledby="hero-title">
-          <div>
-            <h1 id="hero-title">No good grocery goes to waste.</h1>
-            <p className="lead">Corner shops pass near-expiry stock to neighbours, who pay less for it.</p>
-            <div className="hero-actions">
-              <Link className="btn btn--primary btn--lg" href="/signin#retailer">Start as a shop owner</Link>
-              <Link className="btn btn--lg" href="/signin#customer">Shop as a neighbour</Link>
+      <div className="on-night landing-top">
+        <PhotoBackdrop captions />
+        <div className="container">
+          <nav className="site-nav" aria-label="Site">
+            <Link href="/" className="brand" aria-label="Retail360 home"><span className="brand__mark">R</span>Retail360</Link>
+            <div className="site-nav__links">
+              <a href="#loop">How it works</a>
+              <a href="#scenario">The numbers</a>
+              <a href="#sides">Shops and shoppers</a>
             </div>
-          </div>
-          <PriceTag />
-        </section>
-        <Loop />
-        <Scenario />
-        <Sides />
-        <Stack />
-      </main>
+            <div className="flex items-center gap-2">
+              {home ? <Link className="btn btn--primary" href={home}>Open my workspace</Link> : <>
+                <Link className="btn btn--night max-sm:hidden" href="/signin">Sign in</Link>
+                <Link className="btn btn--primary" href="/signin#create">Get started</Link>
+              </>}
+            </div>
+          </nav>
+        </div>
+        <main id="main">
+          <section className="container hero" aria-labelledby="hero-title">
+            <div>
+              <h1 id="hero-title" className="hero-title"><span>No good grocery</span> <span>goes to waste.</span></h1>
+              <p className="lead">Corner shops pass near-expiry stock to neighbours, who pay less for it.</p>
+              <div className="hero-actions">
+                <Link className="btn btn--primary btn--lg" href="/signin#create-retailer">Start as a shop owner</Link>
+                <Link className="btn btn--night btn--lg" href="/signin#create-customer">Shop as a neighbour</Link>
+              </div>
+              <p className="hero-note">Already on Retail360? <Link href="/signin">Sign in</Link></p>
+            </div>
+            <HeroScene />
+          </section>
+        </main>
+      </div>
+      <Loop />
+      <Scenario />
+      <Sides />
+      <Stack />
       <Footer />
     </>
   );
 }
 
-function PriceTag() {
+/** The neighbourhood map on a tilted plane, two shelf tags and the batch card lifted off it. Follows the mouse a little. */
+function HeroScene() {
   const [stuck, setStuck] = useState(false);
+  const stage = useRef<HTMLDivElement>(null);
+  const still = useReducedMotion();
   const price = discountedPrice(120, 25);
+
+  function tilt(e: PointerEvent<HTMLDivElement>) {
+    if (still || e.pointerType !== 'mouse' || !stage.current) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+    stage.current.style.setProperty('--ry', `${-10 + x * 8}deg`);
+    stage.current.style.setProperty('--rx', `${14 - y * 8}deg`);
+  }
+  function reset() { stage.current?.style.removeProperty('--ry'); stage.current?.style.removeProperty('--rx'); }
+
   return (
-    <figure className="price-tag m-0">
-      <div className="diecut p-4">
-        <div className="relative">
-          <Tile product={condensed} fill="fill-lime" />
-          {stuck && <span className="markdown markdown--stuck" style={{ top: 14, right: 14 }}>25%<small>off</small></span>}
+    <div className="scene" onPointerMove={tilt} onPointerLeave={reset}>
+      <div className="scene__depth">
+      <div className="scene__stage" ref={stage}>
+        <div className="scene__plane"><NeighbourhoodMap listed={stuck} /></div>
+        <div className="scene__float scene__tag scene__tag--a" style={{ top: '-12%', left: '34%', '--z': '50px', '--rz': '-3deg' } as React.CSSProperties} aria-hidden="true">
+          <b lang="bn">পাউরুটি</b><span>Sliced bread, 9 at risk</span><span className="tag tone-accent">Expires tomorrow</span>
         </div>
-        <div className="flex items-baseline justify-between gap-3 px-1 pt-4">
-          <p className="font-extrabold text-lg">Condensed milk, 397 g</p>
-          <p className="num text-xl font-extrabold">
-            {stuck ? <>{money(price)} <del className="muted text-base font-semibold">{money(120)}</del></> : money(120)}
-          </p>
+        <div className="scene__float scene__tag scene__tag--b" style={{ top: '40%', right: '-9%', '--z': '70px', '--rz': '3deg', animationDelay: '-3s' } as React.CSSProperties} aria-hidden="true">
+          <b lang="bn">দুধ</b><span>UHT milk, 12 at risk</span><span className="tag tone-accent">2 days left</span>
         </div>
-        <dl className="grid grid-cols-3 gap-2 px-1 pt-3 text-sm">
-          <div><dt className="muted font-bold">In stock</dt><dd className="num m-0 font-extrabold">100</dd></div>
-          <div><dt className="muted font-bold">Sells by 15 Dec</dt><dd className="num m-0 font-extrabold">40</dd></div>
-          <div><dt className="muted font-bold">At risk</dt><dd className="num m-0 font-extrabold">60</dd></div>
-        </dl>
-        <hr className="rule my-4" />
-        <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-          <p className="text-sm" aria-live="polite">{stuck ? 'Listed for shoppers within 2 km.' : 'Expires in 10 days at Nabil Store.'}</p>
-          <button type="button" className="btn btn--ink" onClick={() => setStuck(s => !s)} aria-pressed={stuck}>
-            {stuck ? 'Peel it off' : 'Stick a 25% markdown'}
-          </button>
-        </div>
+        <figure className="scene__float scene__card m-0">
+          <div className="card relative grid gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-24 shrink-0"><Tile product={condensed} fill="tone-paper" /></div>
+              <div className="min-w-0">
+                <p className="font-semibold leading-tight">Condensed milk, 397 g</p>
+                <p className="num mt-1 text-lg font-semibold">{stuck ? <>{money(price)} <del className="muted text-sm font-medium">{money(120)}</del></> : money(120)}</p>
+              </div>
+            </div>
+            <p className="muted text-sm" aria-live="polite">{stuck ? 'Listed for shoppers within 2 km.' : '60 of 100 cans won’t sell by 15 Dec.'}</p>
+            <button type="button" className="btn btn--dark w-full" onClick={() => setStuck(s => !s)} aria-pressed={stuck}>{stuck ? 'Peel it off' : 'Stick a 25% markdown'}</button>
+            {stuck && <span className="markdown markdown--stuck" style={{ top: -30, right: -24 }}>25%<small>off</small></span>}
+          </div>
+          <figcaption className="visually-hidden">A batch at Nabil Store, Mohammadpur.</figcaption>
+        </figure>
       </div>
-      <figcaption className="demo-note mt-4 text-center">A batch at Nabil Store, Mohammadpur.</figcaption>
-    </figure>
+      </div>
+    </div>
   );
 }
 
 const loop = [
-  { word: 'Predict', module: 'StockMind', text: 'Two weeks of demand, per product.', fill: 'fill-white' },
-  { word: 'Prevent', module: 'Expiry alerts', text: 'Flags units that won’t sell in time.', fill: 'fill-lime' },
-  { word: 'Redistribute', module: 'FreshDeal and StockBridge', text: 'Marks them down or sends them next door.', fill: 'fill-pink' },
-  { word: 'Recover', module: 'Smart basket', text: 'Neighbours buy them; sales feed the forecast.', fill: 'fill-ink' },
+  { word: 'Predict', module: 'StockMind', text: 'Two weeks of demand, per product.', tone: 'tone-white' },
+  { word: 'Prevent', module: 'Expiry alerts', text: 'Flags units that won’t sell in time.', tone: 'tone-leaf' },
+  { word: 'Redistribute', module: 'FreshDeal and StockBridge', text: 'Marks them down or sends them next door.', tone: 'tone-accent' },
+  { word: 'Recover', module: 'Smart basket', text: 'Neighbours buy them; sales feed the forecast.', tone: 'tone-dark' },
 ];
 
 function Loop() {
+  function light(e: PointerEvent<HTMLOListElement>) {
+    const card = e.pointerType === 'mouse' ? (e.target as HTMLElement).closest<HTMLElement>('.loop__card') : null;
+    if (!card) return;
+    const r = card.getBoundingClientRect();
+    card.style.setProperty('--mx', `${e.clientX - r.left}px`);
+    card.style.setProperty('--my', `${e.clientY - r.top}px`);
+  }
   return (
     <section id="loop" className="container band" aria-labelledby="loop-title">
-      <div className="section-head">
+      <div className="section-head reveal">
         <h2 id="loop-title">One loop, four moves.</h2>
         <p className="lead">Shop owners and shoppers, one system.</p>
       </div>
-      <ol className="loop m-0 list-none p-0">
-        {loop.map(s => (
-          <li key={s.word} className={`diecut loop__card ${s.fill}`}>
+      <ol className="loop m-0 list-none p-0" onPointerMove={light}>
+        {loop.map((s, i) => (
+          <li key={s.word} className={`loop__card ${s.tone}`}>
+            <span className="loop__n" aria-hidden="true">0{i + 1}</span>
             <h3>{s.word}</h3>
-            <p className="font-extrabold">{s.module}</p>
-            <p className="mt-auto">{s.text}</p>
+            <p className="mod">{s.module}</p>
+            <p>{s.text}</p>
           </li>
         ))}
       </ol>
@@ -113,29 +161,33 @@ function Scenario() {
   // Brief §10: 40 regular sales at 120, 30 cans moved at 90, 30 sold at the markdown; 100 cans cost 80 each.
   const margin = 40 * 120 + 30 * 90 + 30 * dealPrice - 100 * 80;
   const saved = 30 * (120 - dealPrice);
+  const [card, seen] = useSeen<HTMLDivElement>();
   return (
-    <section className="fill-paper band" aria-labelledby="scenario-title">
+    <section id="scenario" className="band band--paper" aria-labelledby="scenario-title">
       <div className="container scenario">
-        <div>
+        <div className="reveal">
           <h2 id="scenario-title" className="h-section">Sixty cans, ten days.</h2>
           <p className="lead mt-6">100 cans cost ৳80 and sell at ৳120. Only 40 sell before they expire.</p>
-          <p className="mt-4">Retail360 sends 30 to Shapla Store at ৳90 and marks the rest down.</p>
-          <p className="demo-note mt-6">Excludes logistics and fees.</p>
+          <p className="mt-4 text-[var(--color-ink-2)]">Retail360 sends 30 to Shapla Store at ৳90 and marks the rest down.</p>
+          <p className="note mt-6">Excludes logistics and fees.</p>
         </div>
-        <div className="diecut relative p-6">
-          <span className="tag fill-lime absolute -top-4 right-6 rotate-3">SDG target 12.3</span>
-          <label className="field" htmlFor="markdown">
-            Markdown on the last 30 cans: {discount}% off, ৳{dealPrice} each
-          </label>
-          <input id="markdown" className="range mt-2" type="range" min={10} max={50} step={5} value={discount} onChange={e => setDiscount(Number(e.target.value))} />
-          <dl className="mt-6 grid gap-6">
+        <div ref={card} className="card reveal grid gap-6 p-8 shadow-[var(--shadow-card)]">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label className="field" htmlFor="markdown">Markdown on the last 30 cans</label>
+            <span className="tag tone-leaf">SDG target 12.3</span>
+          </div>
+          <div>
+            <input id="markdown" className="range" type="range" min={10} max={50} step={5} value={discount} onChange={e => setDiscount(Number(e.target.value))} aria-valuetext={`${discount}% off, ৳${dealPrice} each`} />
+            <p className="num muted text-sm">{discount}% off, ৳{dealPrice} each</p>
+          </div>
+          <dl className="m-0 grid gap-6">
             <div>
-              <dt className="muted text-sm font-bold">Margin on the 100 cans</dt>
-              <dd className="big-figure big-figure--sm m-0" aria-live="polite">{margin < 0 ? '−' : ''}{money(Math.abs(margin))}</dd>
+              <dt className="muted text-sm">Margin on the 100 cans</dt>
+              <dd className="big-figure big-figure--sm m-0"><span aria-hidden="true"><CountUp value={seen ? margin : -3200} format={n => (n < 0 ? '−' : '') + money(Math.abs(n))} /></span><span className="visually-hidden" aria-live="polite">{margin < 0 ? '−' : ''}{money(Math.abs(margin))}</span></dd>
             </div>
-            <div className="grid grid-cols-2 gap-6">
-              <div><dt className="muted text-sm font-bold">Without a plan</dt><dd className="num m-0 text-3xl font-extrabold">−{money(3200)}</dd></div>
-              <div><dt className="muted text-sm font-bold">Neighbours save</dt><dd className="num m-0 text-3xl font-extrabold">{money(saved)}</dd></div>
+            <div className="grid grid-cols-2 gap-6 border-t border-rule pt-5">
+              <div><dt className="muted text-sm">Without a plan</dt><dd className="num m-0 text-2xl font-semibold text-[var(--color-error)]">−{money(3200)}</dd></div>
+              <div><dt className="muted text-sm">Neighbours save</dt><dd className="num m-0 text-2xl font-semibold text-[var(--color-leaf-deep)]">{money(saved)}</dd></div>
             </div>
           </dl>
         </div>
@@ -144,36 +196,44 @@ function Scenario() {
   );
 }
 
-const sides = {
-  owner: [
-    ['Inventory', 'Batches and expiry dates.'],
-    ['StockMind', 'Forecast and reorder size.'],
-    ['Retail Rescue', 'Recover at-risk stock.'],
-    ['StockBridge', 'Swap surplus nearby.'],
-    ['Smart Baki', 'Credit khata, Bangla reminders.'],
-  ],
-  shopper: [
-    ['Discover', 'Search in English or Bangla.'],
-    ['Compare', 'One basket, four shops.'],
-    ['Rescue deals', 'Markdowns, expiry up front.'],
-    ['Nearby', 'Open hours and distance.'],
-    ['Authenticity', 'A label check with limits.'],
-  ],
-};
+// Both cards are worked from the sample shop's own data, so they match what the app shows after sign-in.
+const oilPlan = planning.find(p => p.productId === 'oil')!;
+const oilLeft = batches.filter(b => b.productId === 'oil').reduce((t, b) => t + b.qty, 0);
+const oilNeeded = oilPlan.forecast.slice(0, oilPlan.leadTimeDays).reduce((t, n) => t + n, 0) + oilPlan.safetyStock;
+const milkBatch = batches.find(b => b.id === 'b-milk-1')!;
+const overdue = ledger.find(a => a.id === 'l-3')!;
+const morning = [
+  { what: `Soybean oil: ${oilLeft} left, ${oilNeeded} needed before the next delivery`, act: 'Reorder' },
+  { what: `UHT milk: ${atRisk(milkBatch)} packs won’t sell by ${formatDate(milkBatch.expiresOn)}`, act: 'Mark down' },
+  { what: `${overdue.name} owes ${money(overdue.balance)}, due ${formatDate(overdue.due)}`, act: 'Remind' },
+];
+const basket = { rice: 1, eggs: 1, onion: 1, milk: 2 };
+const quotes = compareBasket(basket, shopPrices, shops.map(s => s.id)).quotes.sort((a, b) => b.total - a.total);
+const cheapest = quotes[quotes.length - 1];
 
 function Sides() {
+  const [prices, seen] = useSeen<HTMLUListElement>();
   return (
-    <section className="container band" aria-labelledby="sides-title">
-      <h2 id="sides-title" className="h-section mb-12">Two doors, one shop.</h2>
+    <section id="sides" className="container band" aria-labelledby="sides-title">
+      <h2 id="sides-title" className="h-section reveal mb-12">Two doors, one shop.</h2>
       <div className="sides">
-        {([['For shop owners', sides.owner], ['For shoppers', sides.shopper]] as const).map(([title, rows]) => (
-          <div key={title}>
-            <h3 className="section-title">{title}</h3>
-            <ul>
-              {rows.map(([name, text]) => <li key={name}><strong>{name}</strong><span>{text}</span></li>)}
-            </ul>
-          </div>
-        ))}
+        <div className="side-card on-night reveal">
+          <h3>For shop owners</h3>
+          <p className="side-card__lead">{shops[0].name}, this morning.</p>
+          <ul className="side-card__rows">{morning.map(m => <li key={m.act}><span>{m.what}</span><b className="side-card__act">{m.act}</b></li>)}</ul>
+          <Link className="btn btn--primary btn--lg" href="/signin#create-retailer">Open a shop account</Link>
+        </div>
+        <div className="side-card side-card--leaf reveal">
+          <h3>For shoppers</h3>
+          <p className="side-card__lead">Rice, eggs, onions and 2 milk, at four shops nearby.</p>
+          <ul ref={prices} className="side-card__prices" data-on={seen || undefined} style={{ '--best': quotes.indexOf(cheapest), '--rows': quotes.length } as React.CSSProperties}>{quotes.map(q => (
+            <li key={q.shopId} data-best={q === cheapest || undefined}>
+              <span>{shops.find(s => s.id === q.shopId)!.name}{q === cheapest && ', cheapest'}</span>
+              <b><CountUp value={seen ? q.total : 0} format={money} /></b>
+            </li>
+          ))}</ul>
+          <Link className="btn btn--night btn--lg" href="/signin#create-customer">Start shopping</Link>
+        </div>
       </div>
     </section>
   );
@@ -188,16 +248,16 @@ const stack = [
 
 function Stack() {
   return (
-    <section className="fill-ink band" aria-labelledby="stack-title">
+    <section className="band band--paper" aria-labelledby="stack-title">
       <div className="container">
-        <div className="section-head">
+        <div className="section-head reveal">
           <h2 id="stack-title">What runs behind it.</h2>
           <p>One service, one database, and an agent that cites its sources.</p>
         </div>
         <ul className="stack-row m-0 list-none p-0">
           {stack.map(([name, text]) => (
-            <li key={name} className="stack-item">
-              <strong className="text-lg">{name}</strong>
+            <li key={name} className="stack-item reveal">
+              <strong>{name}</strong>
               <span>{text}</span>
             </li>
           ))}
@@ -213,21 +273,22 @@ function Footer() {
       <div className="footer-cols">
         <div>
           <Link href="/" className="brand" aria-label="Retail360 home"><span className="brand__mark">R</span>Retail360</Link>
-          <p className="mt-4 max-w-[36ch] text-sm">Built for Aethermind 2026, FMCG and Retail.</p>
+          <p className="muted mt-4 max-w-[36ch]">Built for Aethermind 2026, FMCG and Retail.</p>
         </div>
         <div>
-          <p className="font-bold">Get started</p>
-          <ul><li><Link href="/signin#retailer">Shop owner</Link></li><li><Link href="/signin#customer">Shopper</Link></li><li><Link href="/signin">Sign in</Link></li></ul>
+          <p className="font-semibold">Get started</p>
+          <ul><li><Link href="/signin#create-retailer">Shop owner</Link></li><li><Link href="/signin#create-customer">Shopper</Link></li><li><Link href="/signin">Sign in</Link></li></ul>
         </div>
         <div>
-          <p className="font-bold">Project</p>
+          <p className="font-semibold">Project</p>
           <ul><li><a href="https://github.com/TarinRifa/Retail360">GitHub repository</a></li><li><a href="#loop">How it works</a></li></ul>
         </div>
         <div>
-          <p className="font-bold">Disclosure</p>
-          <p className="mt-3 text-sm">Built with AI coding tools; see the README.</p>
+          <p className="font-semibold">Disclosure</p>
+          <p className="muted mt-3">Built with AI coding tools; see the README.</p>
         </div>
       </div>
+      <p className="note mt-10">Photographs from Wikimedia Commons: {shopPhotos.map((p, i) => <span key={p.src}>{i > 0 && ', '}<a className="underline" href={p.page}>{p.author}</a> (<a className="underline" href={p.licenceUrl}>{p.licence}</a>)</span>)}. Resized for the web.</p>
     </footer>
   );
 }

@@ -8,8 +8,9 @@
 // After Dec 11 these actions become calls to the FastAPI service; the screens keep the same shapes.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { batches as seedBatches, DEMO_PASSWORD, ledger as seedLedger, products as seedProducts, sampleAccounts } from './mock-data';
-import { isDiscount } from './logic';
-import type { Account, Batch, Category, LedgerAccount, Offers, OfferState, Product, Role, Sale, StockRequest } from './types';
+import { accountError, isDiscount } from './logic';
+import { shopTypes } from './types';
+import type { Account, Batch, Category, LedgerAccount, Offers, OfferState, Product, Sale, ShopProfile, StockRequest } from './types';
 
 const KEYS = { accounts: 'retail360.v2.accounts', session: 'retail360.v2.session', offers: 'retail360.v2.offers', requests: 'retail360.v2.requests.' };
 const CHANGED = 'retail360:changed';
@@ -17,7 +18,13 @@ const CHANGED = 'retail360:changed';
 function readJson<T>(storage: Storage | undefined, key: string, fallback: T): T {
   try { return JSON.parse(storage?.getItem(key) ?? 'null') ?? fallback; } catch { return fallback; }
 }
-const isAccount = (v: unknown): v is Account => !!v && typeof v === 'object' && typeof (v as Account).email === 'string' && typeof (v as Account).name === 'string' && ((v as Account).role === 'retailer' || (v as Account).role === 'customer');
+const str = (v: unknown) => typeof v === 'string';
+const isShop = (v: unknown): v is ShopProfile => !!v && typeof v === 'object' && ['name', 'area', 'address', 'hours', 'licence'].every(k => str((v as Record<string, unknown>)[k])) && (shopTypes as readonly unknown[]).includes((v as ShopProfile).type);
+const isAccount = (v: unknown): v is Account => {
+  if (!v || typeof v !== 'object') return false;
+  const a = v as Account;
+  return str(a.email) && str(a.name) && (a.role === 'retailer' || a.role === 'customer') && (a.phone === undefined || str(a.phone)) && (a.area === undefined || str(a.area)) && (a.shop === undefined || isShop(a.shop));
+};
 
 function subscribe(cb: () => void) {
   window.addEventListener(CHANGED, cb);
@@ -35,6 +42,8 @@ export type DealLine = { dealId: string; productId: string; shopId: string; pric
 type Store = ReturnType<typeof useDemoState>;
 const Ctx = createContext<Store | null>(null);
 
+const savedAccounts = () => readJson<unknown[]>(localStorage, KEYS.accounts, []).filter(isAccount);
+
 function useDemoState() {
   // Session. `ready` is false during prerender and the first client paint, so guards never redirect early.
   const ready = useSyncExternalStore(subscribe, () => true, () => false);
@@ -44,26 +53,42 @@ function useDemoState() {
   /** Returns the signed-in account, or an error message. */
   function signIn(email: string, password: string): Account | string {
     const address = email.trim().toLowerCase();
-    const found = [...Object.values(sampleAccounts), ...readJson<unknown[]>(localStorage, KEYS.accounts, []).filter(isAccount)].find(a => a.email === address);
+    const found = [...savedAccounts(), ...Object.values(sampleAccounts)].find(a => a.email === address); // saved first: an edited profile wins over the seeded one
     if (!found) return 'No account uses that email. Create one, or use quick access.';
     // shortcut: registered accounts keep no password in this front end, so any 8+ characters open them; Supabase Auth replaces this.
     const isSample = Object.values(sampleAccounts).some(a => a.email === found.email);
     if (isSample ? password !== DEMO_PASSWORD : password.length < 8) return 'That password is not right.';
     try { sessionStorage.setItem(KEYS.session, JSON.stringify(found)); emit(); return found; } catch { return 'Turn on browser storage to sign in.'; }
   }
-  function register(name: string, email: string, password: string, role: Role): Account | string {
-    const address = email.trim().toLowerCase();
-    if (!name.trim()) return 'Add a display name.';
+  function register(input: Omit<Account, 'email'> & { email: string; password: string }): Account | string {
+    const { password, ...rest } = input;
+    const account: Account = { ...rest, email: input.email.trim().toLowerCase(), name: input.name.trim(), phone: input.phone?.trim() || undefined, area: input.area?.trim() || undefined };
+    if (account.role === 'customer') delete account.shop;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(account.email)) return 'Enter a valid email address.';
+    const problem = accountError(account);
+    if (problem) return problem;
     if (password.length < 8) return 'Use at least 8 characters for the password.';
-    const saved = readJson<unknown[]>(localStorage, KEYS.accounts, []).filter(isAccount);
-    if ([...Object.values(sampleAccounts), ...saved].some(a => a.email === address)) return 'That email already has an account. Sign in instead.';
-    const account: Account = { name: name.trim(), email: address, role };
+    const saved = savedAccounts();
+    if ([...Object.values(sampleAccounts), ...saved].some(a => a.email === account.email)) return 'That email already has an account. Sign in instead.';
     try {
       localStorage.setItem(KEYS.accounts, JSON.stringify([...saved, account]));
       sessionStorage.setItem(KEYS.session, JSON.stringify(account));
       emit();
       return account;
     } catch { return 'Turn on browser storage to create an account.'; }
+  }
+  /** Saves profile edits for the signed-in account. Email and role stay fixed. Returns an error message or null. */
+  function updateProfile(patch: Pick<Account, 'name' | 'phone' | 'area' | 'shop'>): string | null {
+    if (!account) return 'Sign in first.';
+    const next: Account = { ...account, ...patch, name: patch.name.trim(), phone: patch.phone?.trim() || undefined, area: patch.area?.trim() || undefined };
+    const problem = accountError(next);
+    if (problem) return problem;
+    try {
+      localStorage.setItem(KEYS.accounts, JSON.stringify([...savedAccounts().filter(a => a.email !== next.email), next]));
+      sessionStorage.setItem(KEYS.session, JSON.stringify(next));
+      emit();
+      return null;
+    } catch { return 'Turn on browser storage to save your profile.'; }
   }
   function signOut() { try { sessionStorage.removeItem(KEYS.session); } catch { /* nothing stored */ } emit(); }
 
@@ -167,7 +192,7 @@ function useDemoState() {
   const askCopilot = (prompt?: string) => { setCopilotOpen(true); setCopilotPrompt(prompt ?? null); };
 
   return {
-    ready, account, signIn, register, signOut,
+    ready, account, signIn, register, updateProfile, signOut,
     products, batches, stockOf, recordSale, addProduct, salesToday, salesLog,
     offers: offersFallback ?? offers, saveOffer,
     requests, addRequest, cancelRequest,

@@ -27,9 +27,9 @@ export default function Authenticity() {
       <PageHead title="Is this pack genuine?" sub="Photograph the label and get a list of things to look at. It flags doubts; it cannot prove a product is real or fake." />
       <div className="grid gap-10 lg:grid-cols-2">
         <section className="grid content-start gap-4">
-          <label className="drop diecut">
+          <label className="drop card">
             <input className="visually-hidden" type="file" accept="image/*" onChange={e => { setFile(e.target.files?.[0] ?? null); setDone(false); }} />
-            {url && file ? <img src={url} alt={`Your photo: ${file.name}`} /> : <><Upload size={28} aria-hidden="true" /><span className="font-bold">Choose a photo of the label</span><span className="muted text-sm">A clear, well-lit photo of the label works best.</span></>}
+            {url && file ? <img src={url} alt={`Your photo: ${file.name}`} /> : <><Upload size={28} aria-hidden="true" /><span className="font-semibold">Choose a photo of the label</span><span className="muted text-sm">A clear, well-lit photo of the label works best.</span></>}
           </label>
           <button type="button" className="btn btn--primary justify-self-start" disabled={!file} onClick={() => setDone(true)}>Check the label</button>
         </section>
@@ -40,7 +40,7 @@ export default function Authenticity() {
             <p>Compare the label in your photo with each point below. If any point fails, ask the shop before you buy.</p>
           </> : <h2 className="section-title">What the check looks at</h2>}
           <ol className="m-0 grid gap-2 pl-5">{checks.map(c => <li key={c}>{c}</li>)}</ol>
-          <p className="demo-note">If something looks wrong, ask the shop and keep the receipt. A photo check is a hint, not proof.</p>
+          <p className="note">If something looks wrong, ask the shop and keep the receipt. A photo check is a hint, not proof.</p>
         </section>
       </div>
     </>

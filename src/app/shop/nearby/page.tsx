@@ -15,7 +15,7 @@ export default function Nearby() {
     <>
       <PageHead title="Shops near you" sub="Four neighbourhood shops within walking distance in Mohammadpur. Pick one to see its hours." />
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-        <div className="map diecut" role="group" aria-label="Sketch map of nearby shops">
+        <div className="map card" role="group" aria-label="Sketch map of nearby shops">
           <svg className="map__roads" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
             <path d="M0 40 H100 M0 66 H100 M34 0 V100 M60 0 V100 M0 92 L100 8" />
           </svg>
@@ -27,18 +27,18 @@ export default function Nearby() {
         <section className="grid content-start gap-4" aria-live="polite">
           <h2 className="section-title">{shop.name}</h2>
           <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2">
-            <dt className="muted">Area</dt><dd className="m-0 font-bold">{shop.area}</dd>
-            <dt className="muted">Distance</dt><dd className="m-0 font-bold">{shop.distanceKm} km</dd>
-            <dt className="muted">Open</dt><dd className="m-0 font-bold">{shop.hours}</dd>
-            <dt className="muted">Items listed</dt><dd className="m-0 font-bold">{stocked(shop.id)} priced</dd>
+            <dt className="muted">Area</dt><dd className="m-0 font-semibold">{shop.area}</dd>
+            <dt className="muted">Distance</dt><dd className="m-0 font-semibold">{shop.distanceKm} km</dd>
+            <dt className="muted">Open</dt><dd className="m-0 font-semibold">{shop.hours}</dd>
+            <dt className="muted">Items listed</dt><dd className="m-0 font-semibold">{stocked(shop.id)} priced</dd>
           </dl>
-          {deals > 0 && <span className="tag fill-pink justify-self-start">{deals} rescue deal{deals > 1 ? 's' : ''} today</span>}
-          <ul className="m-0 grid list-none gap-2 p-0">
+          {deals > 0 && <span className="tag tone-accent justify-self-start">{deals} rescue deal{deals > 1 ? 's' : ''} today</span>}
+          <ul className="stagger m-0 grid list-none gap-2 p-0">
             {shops.map(s => <li key={s.id}><button type="button" className="chip flex w-full justify-between" aria-pressed={sel === s.id} onClick={() => setSel(s.id)}><span>{s.name}</span><span className="num">{s.distanceKm} km</span></button></li>)}
           </ul>
         </section>
       </div>
-      <p className="demo-note mt-6">Sketch map, not to scale.</p>
+      <p className="note mt-6">Sketch map, not to scale.</p>
     </>
   );
 }

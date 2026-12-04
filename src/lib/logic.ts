@@ -1,7 +1,7 @@
 // Display arithmetic for the static demo, applied to sample data only.
 // The real forecasting, risk and matching services are planned for the FastAPI backend (after Dec 11).
 // Type-only imports keep this file runnable by scripts/check-logic.mjs under plain Node.
-import type { Batch, Supplier } from './types';
+import type { Account, Batch, Supplier } from './types';
 
 export const money = (n: number) => '৳' + Math.round(n).toLocaleString('en-IN');
 
@@ -84,4 +84,20 @@ export function compareBasket(
     if (best) split.push({ productId: pid, shopId: best.s, qty, lineTotal: best.p * qty });
   }
   return { quotes, split, splitTotal: split.reduce((t, l) => t + l.lineTotal, 0), stops: new Set(split.map(l => l.shopId)).size };
+}
+
+/** Bangladeshi mobile number: 01[3-9] and eight digits, with an optional +88 and spaces or dashes. */
+export const isBdMobile = (v: string) => /^(?:\+?88)?01[3-9]\d{8}$/.test(v.replace(/[\s-]/g, ''));
+
+/** First problem with an account's details, or null. Shop owners must say which shop and where it is. */
+export function accountError(a: Account): string | null {
+  if (!a.name.trim()) return 'Add your name.';
+  if (a.phone && !isBdMobile(a.phone)) return 'Use an 11-digit mobile number, for example 01712-345678.';
+  if (a.role !== 'retailer') return null;
+  if (!a.phone) return 'Add a mobile number shoppers and shops can reach.';
+  const s = a.shop;
+  if (!s?.name.trim()) return 'Add your shop’s name.';
+  if (!s.area.trim()) return 'Add the area your shop is in.';
+  if (!s.address.trim()) return 'Add the shop’s street address.';
+  return null;
 }

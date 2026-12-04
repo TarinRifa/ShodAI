@@ -42,25 +42,25 @@ export default function StockMind() {
       </div>
 
       <div className="grid gap-10 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <section aria-labelledby="fc-title">
+        <section className="panel" aria-labelledby="fc-title">
           <h2 id="fc-title" className="section-title">{p.name}: expected daily sales, 6 to 19 Dec</h2>
-          <p className="muted mb-4 text-sm">The lime band is the {cur.pl.leadTimeDays}-day supplier lead time. Friday peaks are the weekend.</p>
+          <p className="muted mb-4 text-sm">The pale green band is the {cur.pl.leadTimeDays}-day supplier lead time. Friday peaks are the weekend.</p>
           <Bars values={cur.pl.forecast} labels={labels} highlight={cur.pl.forecast.map((_, i) => i).filter(i => i % 7 === 5)} shade={[0, cur.pl.leadTimeDays]} summary={`Forecast for ${p.name}`} />
         </section>
 
-        <section className="diecut grid content-start gap-4 p-6" aria-labelledby="order-title">
+        <section className="card grid content-start gap-4 p-6" aria-labelledby="order-title">
           <h2 id="order-title" className="section-title">Suggested order</h2>
           <p className="big-figure big-figure--sm">{cur.order}</p>
-          <p className="-mt-2 font-bold">{p.unit}s of {p.name}, about {money(cur.order * cost)} at cost</p>
+          <p className="-mt-2 font-semibold">{p.unit}s of {p.name}, about {money(cur.order * cost)} at cost</p>
           <hr className="rule" />
           <dl className="num grid grid-cols-[minmax(0,1fr)_auto] gap-y-2 text-sm">
-            <dt>Demand over lead time + {COVER_DAYS} days ({cur.horizon} days)</dt><dd className="m-0 text-right font-bold">{cur.demand}</dd>
-            <dt>Safety stock</dt><dd className="m-0 text-right font-bold">+ {cur.pl.safetyStock}</dd>
-            <dt>Already in stock</dt><dd className="m-0 text-right font-bold">− {cur.stock}</dd>
-            <dt className="font-extrabold">Order</dt><dd className="m-0 text-right font-extrabold">= {cur.order}</dd>
+            <dt>Demand over lead time + {COVER_DAYS} days ({cur.horizon} days)</dt><dd className="m-0 text-right font-semibold">{cur.demand}</dd>
+            <dt>Safety stock</dt><dd className="m-0 text-right font-semibold">+ {cur.pl.safetyStock}</dd>
+            <dt>Already in stock</dt><dd className="m-0 text-right font-semibold">− {cur.stock}</dd>
+            <dt className="font-semibold">Order</dt><dd className="m-0 text-right font-semibold">= {cur.order}</dd>
           </dl>
           {drafted[pid] !== undefined
-            ? <span className="tag fill-lime justify-self-start"><Check size={14} aria-hidden="true" />In purchase draft</span>
+            ? <span className="tag tone-leaf justify-self-start"><Check size={14} aria-hidden="true" />In purchase draft</span>
             : <button type="button" className="btn btn--primary justify-self-start" disabled={cur.order === 0} onClick={() => { setDrafted(d => ({ ...d, [pid]: cur.order })); notify(`${cur.order} ${p.unit}s of ${p.name} added to your purchase draft.`); }}>Add to purchase draft</button>}
         </section>
       </div>
@@ -73,11 +73,11 @@ export default function StockMind() {
             <tbody>{planning.map(pl => {
               const r = plan(pl.productId);
               const x = products.find(y => y.id === pl.productId)!;
-              return <tr key={pl.productId}><td className="font-bold">{x.name}</td><td className="r">{r.stock}</td><td className="r">{pl.forecast.slice(0, 7).reduce((a, b) => a + b, 0)}</td><td className="r">{pl.leadTimeDays} days</td><td className="r font-bold">{r.order}</td><td>{drafted[pl.productId] !== undefined ? <span className="tag fill-lime">Drafted</span> : '—'}</td></tr>;
+              return <tr key={pl.productId}><td className="font-semibold">{x.name}</td><td className="r">{r.stock}</td><td className="r">{pl.forecast.slice(0, 7).reduce((a, b) => a + b, 0)}</td><td className="r">{pl.leadTimeDays} {pl.leadTimeDays === 1 ? 'day' : 'days'}</td><td className="r font-semibold">{r.order}</td><td>{drafted[pl.productId] !== undefined ? <span className="tag tone-leaf">Drafted</span> : '—'}</td></tr>;
             })}</tbody>
           </table>
         </div>
-        <p className="demo-note mt-3">Forecasts come from the shop’s own sales history: a moving-average baseline checked against XGBoost.</p>
+        <p className="note mt-3">Forecasts come from the shop’s own sales history: a moving-average baseline checked against XGBoost.</p>
       </section>
     </>
   );

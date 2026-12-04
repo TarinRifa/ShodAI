@@ -26,17 +26,17 @@ export default function Sales() {
         <div className="stat"><dt>Today so far</dt><dd>{money(days[6])}</dd></div>
       </dl>
       <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-        <section aria-labelledby="chart-title">
+        <section className="panel" aria-labelledby="chart-title">
           <h2 id="chart-title" className="section-title mb-4">Daily sales, 29 Nov to 5 Dec</h2>
           <Bars values={days} labels={salesByDay.map(d => `${d.day}`)} highlight={[5]} format={money} summary="Daily sales" />
-          <p className="demo-note mt-3">Friday, the weekend, is the busiest day.</p>
+          <p className="note mt-3">Friday, the weekend, is the busiest day.</p>
         </section>
         <section aria-labelledby="tx-title">
           <h2 id="tx-title" className="section-title mb-3">Today’s sales</h2>
           <div className="table-wrap">
             <table className="table">
               <thead><tr><th>Sale</th><th>Time</th><th>Items</th><th>Paid by</th><th className="r">Amount</th></tr></thead>
-              <tbody>{rows.map(s => <tr key={s.id}><td className="font-bold">{s.id}</td><td>{s.time}</td><td>{s.items}</td><td>{s.method}</td><td className="r font-bold">{money(s.amount)}</td></tr>)}</tbody>
+              <tbody>{rows.map(s => <tr key={s.id}><td className="font-semibold">{s.id}</td><td>{s.time}</td><td>{s.items}</td><td>{s.method}</td><td className="r font-semibold">{money(s.amount)}</td></tr>)}</tbody>
             </table>
           </div>
         </section>

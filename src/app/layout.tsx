@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
-import { Anek_Bangla, Bowlby_One_SC, Sofia_Sans } from 'next/font/google';
+import { Hind_Siliguri, Instrument_Serif, Manrope } from 'next/font/google';
 import { DemoProvider } from '@/lib/store';
 import './globals.css';
 
-const bowlby = Bowlby_One_SC({ weight: '400', subsets: ['latin'], variable: '--f-bowlby', display: 'swap' });
-const sofia = Sofia_Sans({ subsets: ['latin'], variable: '--f-sofia', display: 'swap' });
-const anek = Anek_Bangla({ subsets: ['bengali', 'latin'], variable: '--f-anek', display: 'swap' });
+const serif = Instrument_Serif({ weight: '400', subsets: ['latin'], variable: '--f-serif', display: 'swap' });
+const manrope = Manrope({ subsets: ['latin'], variable: '--f-manrope', display: 'swap' });
+const hind = Hind_Siliguri({ weight: ['400', '500', '600'], subsets: ['bengali', 'latin'], variable: '--f-hind', display: 'swap' });
 
 export const metadata: Metadata = {
   title: 'Retail360 AI: rescue near-expiry groceries in your neighbourhood',
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${bowlby.variable} ${sofia.variable} ${anek.variable}`}>
+    <html lang="en" className={`${serif.variable} ${manrope.variable} ${hind.variable}`}>
       <body>
         <DemoProvider>{children}</DemoProvider>
       </body>
