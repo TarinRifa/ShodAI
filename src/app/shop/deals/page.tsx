@@ -5,7 +5,7 @@ import { useLanguage } from '@/components/language';
 import { useState } from 'react';
 import { Empty, PageHead, Tile } from '@/components/ui';
 import { atRisk, daysBetween, discountedPrice, formatDate, money } from '@/lib/logic';
-import { DEMO_TODAY, OWN_SHOP_ID, otherDeals, shops } from '@/lib/mock-data';
+import { DEMO_TODAY, OWN_SHOP_ID, otherDeals } from '@/lib/mock-data';
 import { useDemo } from '@/lib/store';
 import type { RescueDeal } from '@/lib/types';
 
@@ -13,7 +13,7 @@ const kinds = { all: 'All deals', freshdeal: 'FreshDeal markdowns', 'cancelled-o
 
 export default function Deals() {
   const { t } = useLanguage();
-  const { batches, products, offers, addDeal, dealLines, notify } = useDemo();
+  const { batches, products, offers, addDeal, dealLines, notify, shops } = useDemo();
   const [kind, setKind] = useState<keyof typeof kinds>('all');
 
   // Markdowns the shop owner published in this browser, plus sample deals from other shops.

@@ -10,11 +10,10 @@ import { shopPrices, shops } from '@/lib/mock-data';
 import { useDemo } from '@/lib/store';
 
 const sample: Record<string, number> = { rice: 1, dal: 2, oil: 1, eggs: 1, onion: 2 };
-const shopName = (id: string) => shops.find(s => s.id === id)!.name;
 
 export default function Compare() {
   const { t, language } = useLanguage();
-  const { products, cart, setQty } = useDemo();
+  const { products, cart, setQty, shopName } = useDemo();
   const [budget, setBudget] = useState('');
   const items = products.filter(p => cart[p.id]);
   const { quotes, split, splitTotal, stops } = compareBasket(cart, shopPrices, shops.map(s => s.id));

@@ -17,7 +17,7 @@ function reply(q: string, bn: boolean, d: Demo): Msg {
   const t = q.toLowerCase();
   const retailer = d.account?.role === 'retailer';
   const name = (id: string) => { const p = d.products.find(x => x.id === id); return p ? (bn ? p.nameBn || p.name : p.name) : id; };
-  const shopName = (id: string) => shops.find(s => s.id === id)?.name ?? id;
+  const shopName = d.shopName;
   const has = (re: RegExp) => re.test(t);
 
   if (has(/^\s*(hi|hello|hey|salam|assalamu|good (morning|afternoon|evening))\b|হ্যালো|আসসালাম|সালাম/)) {
@@ -119,7 +119,7 @@ function reply(q: string, bn: boolean, d: Demo): Msg {
       : bn ? 'কোনো একটি দোকানে সব পণ্য নেই। Compare পাতায় ভাগ করে কেনার হিসাব দেখুন।' : 'No single shop stocks your whole basket. Compare shows the cheapest way to split it.', 'compare_grocery_prices');
   }
   if (has(/near|shop|open|hour|close|দোকান|খোলা/)) {
-    const list = [...shops].sort((x, y) => x.distanceKm - y.distanceKm).slice(0, 3).map(s => bn ? `${s.name} ${s.distanceKm} কিমি (${s.hours})` : `${s.name}, ${s.distanceKm} km, open ${s.hours}`).join('; ');
+    const list = [...d.shops].sort((x, y) => x.distanceKm - y.distanceKm).slice(0, 3).map(s => bn ? `${s.name} ${s.distanceKm} কিমি (${s.hours})` : `${s.name}, ${s.distanceKm} km, open ${s.hours}`).join('; ');
     return bot(bn ? `কাছের দোকান: ${list}। Nearby পাতায় মানচিত্রে দেখুন।` : `Closest shops: ${list}. Nearby shows them on a map.`, 'find_nearby_shops');
   }
   if (has(/genuine|fake|real|authentic|counterfeit|আসল|নকল/)) return bot(bn ? 'Authenticity পাতায় লেবেলের ছবি তুলুন। কী কী মিলিয়ে দেখবেন তার তালিকা পাবেন: ব্যাচ নম্বর, মেয়াদ, BSTI চিহ্ন, সিল। এটা সন্দেহ ধরিয়ে দেয়, আসল না নকল প্রমাণ করে না।' : 'Open Authenticity and photograph the label. You get a list of things to look at, such as the batch number, dates, BSTI mark and seal. It flags doubts; it cannot prove a pack is real or fake.', 'check_pack_label');

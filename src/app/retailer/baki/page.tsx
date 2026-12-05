@@ -18,7 +18,8 @@ const day = (iso: string) => iso === '—' ? '—' : formatDate(iso);
 
 export default function Baki() {
   const { t } = useLanguage();
-  const { ledger, recordPayment, addBaki, notify } = useDemo();
+  const { ledger, recordPayment, addBaki, notify, account } = useDemo();
+  const shopName = account?.shop?.name ?? 'our shop';
   const [remind, setRemind] = useState<LedgerAccount | null>(null);
   const [adding, setAdding] = useState<LedgerAccount | 'new' | null>(null);
   const [history, setHistory] = useState<LedgerAccount | null>(null);
@@ -93,9 +94,9 @@ export default function Baki() {
       <Dialog open={!!remind} onClose={() => setRemind(null)} title={t("Reminder preview")}>
         {remind && <>
           <blockquote lang="bn" className="m-0 rounded-lg tone-leaf p-4 text-lg leading-relaxed">
-            আসসালামু আলাইকুম {remind.name.split(' ')[0]} ভাই/আপা, নাবিল স্টোরে আপনার বাকি ৳{bnDigits(remind.balance.toLocaleString('en-IN'))}। সুবিধামতো সময়ে পরিশোধ করবেন। ধন্যবাদ।
+            আসসালামু আলাইকুম {remind.name.split(' ')[0]} ভাই/আপা, {shopName}-এ আপনার বাকি ৳{bnDigits(remind.balance.toLocaleString('en-IN'))}। সুবিধামতো সময়ে পরিশোধ করবেন। ধন্যবাদ।
           </blockquote>
-          <p className="text-sm">In English: “{remind.name.split(' ')[0]}, your balance at Nabil Store is {money(remind.balance)}. Please pay when convenient. Thank you.”</p>
+          <p className="text-sm">In English: “{remind.name.split(' ')[0]}, your balance at {shopName} is {money(remind.balance)}. Please pay when convenient. Thank you.”</p>
           <p className="note">{t("Goes by SMS, with an optional bKash or Nagad payment link.")}</p>
           <button type="button" className="btn btn--primary justify-self-start" onClick={() => { notify(`Reminder sent to ${remind.name}.`); setRemind(null); }}>{t("Send SMS")}</button>
         </>}

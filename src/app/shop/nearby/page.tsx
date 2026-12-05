@@ -7,13 +7,13 @@ import Link from 'next/link';
 import { ArrowUpRight, Clock3, LocateFixed, MapPin, Store } from 'lucide-react';
 import { Empty, PageHead } from '@/components/ui';
 import { areaCenters, defaultArea, distanceKm, extraNearbyShops, isCoordinates, matchArea, searchAreas, searchRadiusKm, shopLocations, type SearchArea } from '@/lib/locations';
-import { DEMO_TODAY, OWN_SHOP_ID, otherDeals, shops } from '@/lib/mock-data';
+import { DEMO_TODAY, OWN_SHOP_ID, otherDeals } from '@/lib/mock-data';
 import { useDemo } from '@/lib/store';
 import type { Coordinates } from '@/lib/types';
 
 export default function Nearby() {
   const { t, language } = useLanguage();
-  const { account, shopProfiles, batches, products, offers } = useDemo();
+  const { account, shopProfiles, batches, products, offers, shops } = useDemo();
   const [selectedArea, setSelectedArea] = useState<SearchArea>();
   const [location, setLocation] = useState<Coordinates>();
   const [locating, setLocating] = useState(false);

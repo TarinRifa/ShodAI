@@ -2,6 +2,7 @@
 
 import { nearbyRequests, OWN_SHOP_ID, products, shops } from '@/lib/mock-data';
 import { useReducedMotion } from './ui';
+import { useDemo } from '@/lib/store';
 
 // Shop positions come from the same sample coordinates as the shopper's Nearby map (0–100), squeezed to a 4:3 box.
 const at = (id: string) => { const s = shops.find(x => x.id === id)!; return { ...s, cx: s.x, cy: s.y * 0.75 }; };
@@ -14,9 +15,10 @@ const label = (id: string) => ({ [OWN_SHOP_ID]: { dx: 2.6, dy: 5 }, shapla: { dx
 /** The neighbourhood as a night map: our shop sends the batch a nearby shop asked for; `listed` pulses the other shops, as a published markdown would reach their shoppers. */
 export function NeighbourhoodMap({ listed = false, className = '' }: { listed?: boolean; className?: string }) {
   const still = useReducedMotion();
+  const ownName = useDemo().shopName(OWN_SHOP_ID);
   const product = products.find(p => p.id === ask.productId)!;
   return (
-    <svg className={`nmap ${className}`} viewBox="0 0 100 75" data-listed={listed} role="img" aria-label={`Map: ${own.name} sends ${ask.quantity} ${product.name.toLowerCase()} to ${to.name}, which asked for them.`}>
+    <svg className={`nmap ${className}`} viewBox="0 0 100 75" data-listed={listed} role="img" aria-label={`Map: ${ownName} sends ${ask.quantity} ${product.name.toLowerCase()} to ${to.name}, which asked for them.`}>
       <rect className="blk" x="36" y="2" width="22" height="26" rx="1.5" /><rect className="blk" x="62" y="32" width="36" height="15" rx="1.5" /><rect className="blk" x="36" y="52" width="22" height="20" rx="1.5" />
       <rect className="park" x="4" y="33" width="27" height="14" rx="2" />
       <path className="st" d="M0 30H100M0 49.5H100M34 0V75M60 0V75M0 69L100 6" />
@@ -27,7 +29,7 @@ export function NeighbourhoodMap({ listed = false, className = '' }: { listed?: 
       <path className="trail" d={route} />
       {!still && <circle className="dot" r="1.2"><animateMotion dur="6s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;0.35;1" calcMode="linear" path={route} /></circle>}
       <circle className="ring" cx={own.cx} cy={own.cy} r="2.6" /><circle className="own" cx={own.cx} cy={own.cy} r="1.8" />
-      <text x={own.cx + label(OWN_SHOP_ID).dx} y={own.cy + label(OWN_SHOP_ID).dy}>{own.name}</text>
+      <text x={own.cx + label(OWN_SHOP_ID).dx} y={own.cy + label(OWN_SHOP_ID).dy}>{ownName}</text>
     </svg>
   );
 }

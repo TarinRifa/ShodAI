@@ -6,17 +6,18 @@ import { useState } from 'react';
 import { Heart, Plus } from 'lucide-react';
 import { ChipRow, Dialog, Empty, PageHead, Tile } from '@/components/ui';
 import { money } from '@/lib/logic';
-import { shopPrices, shops } from '@/lib/mock-data';
+import { shopPrices } from '@/lib/mock-data';
 import { useDemo } from '@/lib/store';
 import { categories as productCategories, type Category, type Product } from '@/lib/types';
 
 const categories: (Category | 'All' | 'Saved')[] = ['All', 'Saved', ...productCategories];
 
-const offers = (pid: string) => shops.map(s => ({ shop: s, price: shopPrices[pid]?.[s.id] ?? null })).filter((x): x is { shop: typeof shops[number]; price: number } => x.price != null).sort((a, b) => a.price - b.price);
+type ShopRow = ReturnType<typeof useDemo>['shops'][number];
+const offers = (pid: string, shops: ShopRow[]) => shops.map(s => ({ shop: s, price: shopPrices[pid]?.[s.id] ?? null })).filter((x): x is { shop: ShopRow; price: number } => x.price != null).sort((a, b) => a.price - b.price);
 
 export default function Discover() {
   const { t, language } = useLanguage();
-  const { products, cart, setQty, favorites, toggleFavorite, notify, account } = useDemo();
+  const { products, cart, setQty, favorites, toggleFavorite, notify, account, shops } = useDemo();
   const [query, setQuery] = useState('');
   const [cat, setCat] = useState<(typeof categories)[number]>('All');
   const [detail, setDetail] = useState<Product | null>(null);
@@ -29,7 +30,7 @@ export default function Discover() {
 
   return (
     <>
-      <PageHead title={`What’s on the list, ${account?.name.split(' ')[0]}?`} sub={t("Shelf prices from four shops around Mohammadpur. Add what you need, then compare where it costs least.")} />
+      <PageHead title={language === 'bn' ? `আজ কী কিনবেন, ${account?.name.split(' ')[0]}?` : `What’s on the list, ${account?.name.split(' ')[0]}?`} sub={t("Shelf prices from four shops around Mohammadpur. Add what you need, then compare where it costs least.")} />
       <div className="mb-8 grid gap-3">
         <input className="input max-w-md" type="search" aria-label={t("Search groceries")} placeholder={t("Search: dal, ডিম, milk…")} value={query} onChange={e => setQuery(e.target.value)} />
         <ChipRow label={t("Category")}>
@@ -43,7 +44,7 @@ export default function Discover() {
       ) : (
         <ul className="stagger m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-4 p-0 sm:grid-cols-[repeat(auto-fill,minmax(210px,1fr))] sm:gap-6">
           {list.map(p => {
-            const o = offers(p.id);
+            const o = offers(p.id, shops);
             const fav = favorites.includes(p.id);
             return (
               <li key={p.id} className="card lift grid content-start gap-2 p-3">
