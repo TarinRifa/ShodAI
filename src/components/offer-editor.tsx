@@ -3,19 +3,21 @@
 import { useLanguage } from '@/components/language';
 
 import { useState } from 'react';
-import { daysBetween, discountedPrice, formatDate, isDiscount, money, SUGGESTED_DISCOUNT } from '@/lib/logic';
+import { daysBetween, discountedPrice, formatDate, isDiscount, money } from '@/lib/logic';
 import { DEMO_TODAY } from '@/lib/mock-data';
 import type { Batch, OfferState, Product } from '@/lib/types';
 
 /** Set a FreshDeal markdown. Save keeps it private; publish lists it for shoppers in this browser. */
-export function OfferEditor({ product, batch, offer, onSave }: {
+export function OfferEditor({ product, batch, offer, suggested, onSave }: {
   product: Product;
   batch: Batch;
   offer?: OfferState;
+  /** The markdown ShodAI suggests for this batch. */
+  suggested: number;
   onSave: (next: OfferState, published: boolean) => void;
 }) {
   const { t } = useLanguage();
-  const [input, setInput] = useState(String(offer?.draft ?? offer?.published ?? SUGGESTED_DISCOUNT));
+  const [input, setInput] = useState(String(offer?.draft ?? offer?.published ?? suggested));
   const pct = Number(input);
   const valid = isDiscount(pct);
   const expired = daysBetween(DEMO_TODAY, batch.expiresOn) < 0;

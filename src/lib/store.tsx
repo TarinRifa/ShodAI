@@ -8,11 +8,11 @@
 // After Dec 11 these actions become calls to the FastAPI service; the screens keep the same shapes.
 import { useLanguage } from '@/components/language';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { batches as seedBatches, DEMO_PASSWORD, DEMO_TODAY, ledger as seedLedger, OWN_SHOP_ID, products as seedProducts, sampleAccounts } from './mock-data';
-import { accountError, atRisk, isDiscount } from './logic';
+import { batches as seedBatches, DEMO_PASSWORD, DEMO_TODAY, ledger as seedLedger, myStockRequests, OWN_SHOP_ID, products as seedProducts, sampleAccounts, seedOffers, seedSuppliers, seedTransfers } from './mock-data';
+import { accountError, atRisk, isBdMobile, isDiscount } from './logic';
 import { isCoordinates } from './locations';
 import { shopTypes } from './types';
-import type { Account, Batch, Category, LedgerAccount, Offers, OfferState, Product, PurchaseDraft, Sale, ShopProfile, StockRequest, TransferDraft } from './types';
+import type { Account, Batch, Category, LedgerAccount, Offers, OfferState, PaymentMethod, Product, PurchaseDraft, Sale, ShopProfile, StockRequest, Supplier, TransferDraft } from './types';
 
 const KEYS = { accounts: 'shodai.v2.accounts', session: 'shodai.v2.session', offers: 'shodai.v2.offers', requests: 'shodai.v2.requests.' };
 const CHANGED = 'shodai:changed';
@@ -53,12 +53,14 @@ function readList<T>(raw: string, valid: (item: unknown) => item is T): T[] {
   } catch { return []; }
 }
 
-function useDraftList<T>(key: string, valid: (item: unknown) => item is T) {
+/** A list kept in localStorage; `seed` stands in until the first change in this browser. */
+function useDraftList<T>(key: string, valid: (item: unknown) => item is T, seed: T[] = []) {
   const raw = useSyncExternalStore(subscribe, snapshot('local', key), () => '');
-  const rows = useMemo(() => readList(raw, valid), [raw, valid]);
+  const rows = useMemo(() => raw ? readList(raw, valid) : seed, [raw, valid, seed]);
   function update(edit: (rows: T[]) => T[]) {
     try {
-      localStorage.setItem(key, JSON.stringify(edit(readList(localStorage.getItem(key) ?? '', valid))));
+      const saved = localStorage.getItem(key);
+      localStorage.setItem(key, JSON.stringify(edit(saved === null ? seed : readList(saved, valid))));
       emit();
       return true;
     } catch { return false; }
@@ -70,6 +72,24 @@ function isPurchaseDraft(value: unknown): value is PurchaseDraft {
   if (!value || typeof value !== 'object') return false;
   const row = value as PurchaseDraft;
   return str(row.productId) && Number.isSafeInteger(row.quantity) && row.quantity > 0 && Number.isFinite(row.unitCost) && row.unitCost >= 0;
+}
+
+/** An existing khata, or a new customer's name and mobile. */
+export type BakiCustomer = { id: string } | { name: string; phone: string };
+/** New baki is due in 7 days unless the owner picks another date. */
+export const BAKI_DUE = new Date(Date.parse(DEMO_TODAY) + 7 * 86_400_000).toISOString().slice(0, 10);
+
+function isLedgerAccount(value: unknown): value is LedgerAccount {
+  if (!value || typeof value !== 'object') return false;
+  const a = value as LedgerAccount;
+  return [a.id, a.name, a.phone, a.due, a.lastPayment].every(str) && Number.isFinite(a.balance) && a.balance >= 0 && Array.isArray(a.history);
+}
+
+function isSupplier(value: unknown): value is Supplier {
+  if (!value || typeof value !== 'object') return false;
+  const s = value as Supplier;
+  return str(s.id) && str(s.name) && Array.isArray(s.products) && s.products.every(str) && (s.returnPolicy === null || typeof s.returnPolicy === 'string')
+    && !!s.returnCutoffs && typeof s.returnCutoffs === 'object' && Number.isFinite(s.returnCredit) && s.returnCredit >= 0 && s.returnCredit <= 1;
 }
 
 function isTransferDraft(value: unknown): value is TransferDraft {
@@ -87,16 +107,16 @@ function useDemoState() {
   const accountsRaw = useSyncExternalStore(subscribe, snapshot('local', KEYS.accounts), () => '');
   const shopProfiles = useMemo(() => {
     const retailers = readList(accountsRaw, isAccount).filter(a => a.role === 'retailer' && a.shop);
-    return retailers.map(({ email, shop }) => ({ id: email === sampleAccounts.retailer.email ? OWN_SHOP_ID : `local-${email}`, shop: shop! }));
+    return retailers.map(({ email, from, shop }) => ({ id: (from ?? email) === sampleAccounts.retailer.email ? OWN_SHOP_ID : `local-${email}`, shop: shop! }));
   }, [accountsRaw]);
 
   /** Returns the signed-in account, or an error message. */
   function signIn(email: string, password: string): Account | string {
     const address = email.trim().toLowerCase();
-    const found = [...savedAccounts(), ...Object.values(sampleAccounts)].find(a => a.email === address); // saved first: an edited profile wins over the seeded one
+    const found = [...savedAccounts(), ...Object.values(sampleAccounts)].find(a => a.email === address || a.from === address); // saved first: an edited profile wins over the seeded one
     if (!found) return 'No account uses that email. Create one, or use quick access.';
     // shortcut: registered accounts keep no password in this front end, so any 8+ characters open them; Supabase Auth replaces this.
-    const isSample = Object.values(sampleAccounts).some(a => a.email === found.email);
+    const isSample = Object.values(sampleAccounts).some(a => a.email === (found.from ?? found.email));
     if (isSample ? password !== DEMO_PASSWORD : password.length < 8) return 'That password is not right.';
     try { sessionStorage.setItem(KEYS.session, JSON.stringify(found)); emit(); return found; } catch { return 'Turn on browser storage to sign in.'; }
   }
@@ -117,14 +137,23 @@ function useDemoState() {
       return account;
     } catch { return 'Turn on browser storage to create an account.'; }
   }
-  /** Saves profile edits for the signed-in account. Email and role stay fixed. Returns an error message or null. */
-  function updateProfile(patch: Pick<Account, 'name' | 'phone' | 'area' | 'shop'>): string | null {
+  /** Saves profile edits for the signed-in account; the role stays fixed. A new email carries this account's saved lists along. Returns an error message or null. */
+  function updateProfile(patch: Pick<Account, 'name' | 'phone' | 'area' | 'shop'> & { email?: string }): string | null {
     if (!account) return 'Sign in first.';
-    const next: Account = { ...account, ...patch, name: patch.name.trim(), phone: patch.phone?.trim() || undefined, area: patch.area?.trim() || undefined };
+    const email = (patch.email ?? account.email).trim().toLowerCase();
+    const from = account.from ?? (Object.values(sampleAccounts).some(a => a.email === account.email) ? account.email : undefined);
+    const next: Account = { ...account, ...patch, email, from: from === email ? undefined : from, name: patch.name.trim(), phone: patch.phone?.trim() || undefined, area: patch.area?.trim() || undefined };
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return 'Enter a valid email address.';
     const problem = accountError(next);
     if (problem) return problem;
+    const moved = email !== account.email;
+    if (moved && email !== from && [...Object.values(sampleAccounts), ...savedAccounts()].some(a => a.email === email || a.from === email)) return 'That email already has an account.';
     try {
-      localStorage.setItem(KEYS.accounts, JSON.stringify([...savedAccounts().filter(a => a.email !== next.email), next]));
+      if (moved) for (const prefix of [KEYS.requests, 'shodai.v2.transfers.', 'shodai.v2.purchases.', 'shodai.v2.ledger.', 'shodai.v2.suppliers.']) {
+        const kept = localStorage.getItem(prefix + account.email);
+        if (kept !== null) { localStorage.setItem(prefix + email, kept); localStorage.removeItem(prefix + account.email); }
+      }
+      localStorage.setItem(KEYS.accounts, JSON.stringify([...savedAccounts().filter(a => a.email !== account.email && a.email !== next.email && (!from || a.from !== from)), next]));
       sessionStorage.setItem(KEYS.session, JSON.stringify(next));
       emit();
       return null;
@@ -139,10 +168,11 @@ function useDemoState() {
   const [salesLog, setSalesLog] = useState<Sale[]>([]);
   const stockOf = useCallback((productId: string) => batches.filter(b => b.productId === productId).reduce((t, b) => t + b.qty, 0), [batches]);
 
-  /** Sells from the earliest-expiring batch first; refuses to take stock below zero. */
-  function recordSale(productId: string, qty: number): string | null {
+  /** Sells from the earliest-expiring batch first; refuses to take stock below zero. A baki sale goes on the customer's khata. */
+  function recordSale(productId: string, qty: number, method: PaymentMethod = 'Cash', customer?: BakiCustomer): string | null {
     if (!Number.isInteger(qty) || qty < 1) return 'Enter a whole quantity of 1 or more.';
     if (qty > stockOf(productId)) return `Only ${stockOf(productId)} in stock.`;
+    if (method === 'Baki') { const problem = customer ? customerError(customer) : 'Choose who takes it on baki.'; if (problem) return problem; }
     let left = qty;
     const sorted = [...batches].sort((a, b) => a.expiresOn.localeCompare(b.expiresOn));
     const taken = new Map<string, number>();
@@ -156,7 +186,8 @@ function useDemoState() {
     setBatches(bs => bs.map(b => taken.has(b.id) ? { ...b, qty: b.qty - (taken.get(b.id) ?? 0), expectedSalesBeforeExpiry: Math.max(0, b.expectedSalesBeforeExpiry - (taken.get(b.id) ?? 0)) } : b));
     setSalesToday(s => s + revenue);
     const name = products.find(p => p.id === productId)?.name ?? productId;
-    setSalesLog(l => [{ id: `S-${1049 + l.length}`, time: 'Just now', items: `${name} ×${qty}`, amount: revenue, method: 'Cash' }, ...l]);
+    setSalesLog(l => [{ id: `S-${1049 + l.length}`, time: 'Just now', items: `${name} ×${qty}`, amount: revenue, method }, ...l]);
+    if (method === 'Baki' && customer) addBaki(customer, revenue, `${name} ×${qty}`);
     return null;
   }
   function addProduct(input: { name: string; photo?: string; category: Category; pack: string; unit: string; qty: number; costPrice: number; price: number; expiresOn: string }) {
@@ -177,7 +208,7 @@ function useDemoState() {
   const offers: Offers = useMemo(() => {
     const out: Offers = {};
     try {
-      const saved: unknown = JSON.parse(offersRaw || '{}');
+      const saved: unknown = offersRaw ? JSON.parse(offersRaw) : seedOffers;
       if (saved && typeof saved === 'object') for (const [id, v] of Object.entries(saved as Record<string, OfferState>)) {
         const o = { draft: isDiscount(v?.draft) ? v.draft : undefined, published: isDiscount(v?.published) ? v.published : undefined };
         if (o.draft !== undefined || o.published !== undefined) out[id] = o;
@@ -187,7 +218,7 @@ function useDemoState() {
   }, [offersRaw]);
   const [offersFallback, setOffersFallback] = useState<Offers | null>(null);
   function saveOffer(batchId: string, state: OfferState) {
-    const next = { ...(offersFallback ?? offers), [batchId]: state };
+    const next = { ...(offersFallback ?? offers), [batchId]: state }; // the first save keeps the seeded offers
     try { localStorage.setItem(KEYS.offers, JSON.stringify(next)); setOffersFallback(null); emit(); } catch { setOffersFallback(next); }
   }
 
@@ -196,8 +227,9 @@ function useDemoState() {
   const reqRaw = useSyncExternalStore(subscribe, snapshot('local', reqKey), () => '');
   const requests: StockRequest[] = useMemo(() => {
     try {
-      const d: unknown = JSON.parse(reqRaw || '[]');
-      return Array.isArray(d) ? d.filter((r): r is StockRequest => r && typeof r.id === 'string' && typeof r.productName === 'string' && typeof r.quantity === 'number' && (r.status === 'open' || r.status === 'cancelled')) : [];
+      if (!reqRaw) return myStockRequests;
+      const d: unknown = JSON.parse(reqRaw);
+      return Array.isArray(d) ? d.filter((r): r is StockRequest => r && typeof r.id === 'string' && typeof r.productName === 'string' && typeof r.quantity === 'number' && ['open', 'cancelled', 'accepted', 'declined'].includes(r.status)) : [];
     } catch { return []; }
   }, [reqRaw]);
   function saveRequests(next: StockRequest[]) { try { localStorage.setItem(reqKey, JSON.stringify(next)); emit(); return true; } catch { return false; } }
@@ -209,7 +241,7 @@ function useDemoState() {
   const draft = (key: string) => setDrafts(d => ({ ...d, [key]: true }));
 
   const [purchaseDrafts, updatePurchases] = useDraftList(`shodai.v2.purchases.${account?.email ?? 'none'}`, isPurchaseDraft);
-  const [transferDrafts, updateTransfers] = useDraftList(`shodai.v2.transfers.${account?.email ?? 'none'}`, isTransferDraft);
+  const [transferDrafts, updateTransfers] = useDraftList(`shodai.v2.transfers.${account?.email ?? 'none'}`, isTransferDraft, seedTransfers);
 
   function savePurchase(row: PurchaseDraft) {
     if (account?.role !== 'retailer' || !isPurchaseDraft(row)) return false;
@@ -235,14 +267,47 @@ function useDemoState() {
 
   const removeTransfer = (id: string) => updateTransfers(rows => rows.filter(row => row.id !== id));
 
-  // Smart Baki (memory).
-  const [ledger, setLedger] = useState<LedgerAccount[]>(seedLedger);
+  // Smart Baki (localStorage, per account).
+  const [ledger, updateLedger] = useDraftList(`shodai.v2.ledger.${account?.email ?? 'none'}`, isLedgerAccount, seedLedger);
+  function customerError(c: BakiCustomer) {
+    if ('id' in c) return ledger.some(a => a.id === c.id) ? null : 'Choose a customer.';
+    if (!c.name.trim()) return 'Add the customer’s name.';
+    return isBdMobile(c.phone) ? null : 'Use an 11-digit mobile number, for example 01712-345678.';
+  }
+  /** Puts an amount on a customer's khata, opening one for a new customer. The earlier due date wins, so new baki never hides a late one. */
+  function addBaki(c: BakiCustomer, amount: number, note: string, due = BAKI_DUE): string | null {
+    const problem = customerError(c);
+    if (problem) return problem;
+    if (!Number.isInteger(amount) || amount < 1) return 'Enter a whole amount of 1 or more.';
+    const entry = { date: DEMO_TODAY, kind: 'baki' as const, amount, note: note.trim() || undefined };
+    updateLedger(rows => 'id' in c
+      ? rows.map(a => a.id !== c.id ? a : { ...a, balance: a.balance + amount, due: a.balance > 0 && a.due !== '—' && a.due < due ? a.due : due, history: [entry, ...a.history] })
+      : [...rows, { id: `l-${Date.now()}`, name: c.name.trim(), phone: c.phone.trim(), balance: amount, due, lastPayment: '—', history: [entry] }]);
+    return null;
+  }
   /** Records a repayment; never takes a balance below zero. */
-  const recordPayment = (id: string, amount: number) => setLedger(l => l.map(a => {
+  const recordPayment = (id: string, amount: number) => updateLedger(l => l.map(a => {
     if (a.id !== id) return a;
-    const balance = Math.max(0, a.balance - amount);
-    return { ...a, balance, due: balance === 0 ? '—' : a.due, lastPayment: '2026-12-05' };
+    const paid = Math.min(amount, a.balance);
+    const balance = a.balance - paid;
+    return { ...a, balance, due: balance === 0 ? '—' : a.due, lastPayment: DEMO_TODAY, history: [{ date: DEMO_TODAY, kind: 'paid' as const, amount: paid }, ...a.history] };
   }));
+
+  // Supplier terms the owner entered (localStorage, per shop).
+  const [suppliers, updateSuppliers] = useDraftList(`shodai.v2.suppliers.${account?.email ?? 'none'}`, isSupplier, seedSuppliers);
+  const supplierOf = (productId: string) => suppliers.find(s => s.products.includes(productId));
+  /** Adds a supplier's terms. A product delivered by one supplier only, so the new entry takes over any products it lists. */
+  function addSupplier(input: Omit<Supplier, 'id'>): string | null {
+    if (account?.role !== 'retailer') return 'Sign in as a shop to add supplier terms.';
+    if (!input.name.trim()) return 'Add the supplier’s name.';
+    if (!input.products.length) return 'Choose at least one product they supply.';
+    if (suppliers.some(s => s.name.trim().toLowerCase() === input.name.trim().toLowerCase())) return 'That supplier is already on file. Remove it first to replace its terms.';
+    const row: Supplier = { ...input, id: `sup-${Date.now()}`, name: input.name.trim() };
+    if (!isSupplier(row)) return 'Check the return terms.';
+    const taken = (s: Supplier) => ({ ...s, products: s.products.filter(p => !row.products.includes(p)), returnCutoffs: Object.fromEntries(Object.entries(s.returnCutoffs).filter(([p]) => !row.products.includes(p))) });
+    return updateSuppliers(rows => [...rows.map(taken), row]) ? null : 'Could not save in this browser.';
+  }
+  const removeSupplier = (id: string) => updateSuppliers(rows => rows.filter(s => s.id !== id));
 
   // Shopper basket (memory).
   const [cart, setCart] = useState<Record<string, number>>({});
@@ -271,7 +336,8 @@ function useDemoState() {
     offers: offersFallback ?? offers, saveOffer,
     requests, addRequest, cancelRequest,
     drafts, draft, purchaseDrafts, savePurchase, removePurchase, transferDrafts, saveTransfer, removeTransfer,
-    ledger, recordPayment,
+    ledger, recordPayment, addBaki,
+    suppliers, supplierOf, addSupplier, removeSupplier,
     cart, setQty, dealLines, addDeal, removeDeal, favorites, toggleFavorite,
     toast, notify: setToast, lang, setLang,
     copilotOpen, setCopilotOpen, copilotPrompt, setCopilotPrompt, askCopilot,

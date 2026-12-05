@@ -49,7 +49,7 @@ function HelpDialog({ open, onClose, role }: { open: boolean; onClose: () => voi
           <li>{t("Open")} <strong>{t("Retail Rescue")}</strong>, pick a batch and approve its plan.</li>
           <li>Publish a <strong>FreshDeal</strong>. Sign out, sign in as the shopper, and find it under Rescue deals.</li>
           <li>Record a sale in <strong>{t("Inventory")}</strong> and watch the earliest-expiring batch go down first.</li>
-          <li>Ask the copilot in English or বাংলা.</li>
+          <li>Ask ShodAI 360 in English or বাংলা.</li>
         </ol>
       ) : (
         <ol className="m-0 grid gap-3 pl-5">

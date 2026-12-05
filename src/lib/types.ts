@@ -8,20 +8,33 @@ export type ShopType = (typeof shopTypes)[number];
 /** What a shop owner registers about their shop; the backend's `shops` row. */
 export type Coordinates = { lat: number; lng: number };
 export type ShopProfile = { name: string; type: ShopType; area: string; address: string; hours: string; licence: string; location?: Coordinates };
-export type Account = { name: string; email: string; role: Role; phone?: string; area?: string; shop?: ShopProfile };
+/** `from` is the sample account's email when a sample account moved to a new email, so it is still the same account. */
+export type Account = { name: string; email: string; role: Role; phone?: string; area?: string; shop?: ShopProfile; from?: string };
 
-export type Category = 'Staples' | 'Dairy & eggs' | 'Bakery & snacks' | 'Vegetables' | 'Fruit' | 'Drinks';
+export const categories = [
+  'Staples', 'Spices & sauces', 'Meat & fish', 'Dairy & eggs', 'Bakery & snacks', 'Frozen', 'Vegetables', 'Fruit', 'Drinks',
+  'Baby care', 'Personal care', 'Cleaning', 'Pet care', 'Kitchen & home', 'Stationery & toys',
+] as const;
+export type Category = (typeof categories)[number];
 
+/** A supplier as the shop owner entered it: what they deliver and the return terms of the shop's own agreement. Kept per shop. */
 export type Supplier = {
   id: string;
   name: string;
-  /** Return terms from an authorised supplier document; null means no policy on file. */
+  /** Product ids this supplier delivers to the shop. */
+  products: string[];
+  /** The return terms in the agreement's words; null means the supplier takes nothing back. */
   returnPolicy: string | null;
-  returnCovers: string[]; // product ids the policy applies to
-  returnCredit: number; // share of cost price credited back, 0–1
+  /** Products the terms cover, each with the fewest days of shelf life a batch must have left to go back (null = no limit). */
+  returnCutoffs: Record<string, number | null>;
+  returnCredit: number; // share of cost price credited back, 0–1 (1 = replaced with fresh stock)
+  /** Where the terms come from, such as a document and page, or what the sales rep said. */
+  source?: string;
+  /** File name of an agreement the owner attached. */
+  attachment?: string;
 };
 
-export type KnowledgeDoc = { id: string; title: string; supplierId: string | null; page: number; excerpt: string };
+export type KnowledgeDoc = { id: string; title: string; page: number; excerpt: string };
 
 export type Product = {
   photo?: string;
@@ -45,6 +58,8 @@ export type Batch = {
   expiresOn: string; // ISO date
   /** Units the sample forecast expects to sell before this batch expires (allocated earliest-expiry first). */
   expectedSalesBeforeExpiry: number;
+  /** Units this shop sold a day at 0, 5, 10, 15, 20 and 25% off in past markdowns of the product. */
+  salesPerDay?: number[];
 };
 
 export type Planning = {
@@ -59,14 +74,21 @@ export type Shop = { id: string; name: string; area: string; distanceKm: number;
 export type OfferState = { draft?: number; published?: number }; // discount percentages
 export type Offers = Record<string, OfferState>; // keyed by batch id
 
-export type StockRequest = { id: string; productName: string; unit: string; quantity: number; status: 'open' | 'cancelled' };
+/** A request we sent. `accepted` carries the helper shop, the units it will send and its price per unit. */
+export type StockRequest = { id: string; productName: string; unit: string; quantity: number; status: 'open' | 'cancelled' | 'accepted' | 'declined'; shopId?: string; acceptedQty?: number; unitPrice?: number };
 
-export type NearbyRequest = { id: string; shopId: string; productId: string; quantity: number };
+/** A request from a nearby shop; `declined` means we turned it down. */
+export type NearbyRequest = { id: string; shopId: string; productId: string; quantity: number; status?: 'declined' };
 export type PurchaseDraft = { productId: string; quantity: number; unitCost: number };
 export type TransferDraft = { id: string; batchId: string; shopId: string; productName: string; quantity: number; unitPrice: number };
 
-export type LedgerAccount = { id: string; name: string; phone: string; balance: number; due: string; lastPayment: string };
+/** One line of a customer's khata: goods taken on baki, or money paid back. */
+export type LedgerEntry = { date: string; kind: 'baki' | 'paid'; amount: number; note?: string };
+/** `due` and `lastPayment` are ISO dates, or '—' when there is none. History is newest first. */
+export type LedgerAccount = { id: string; name: string; phone: string; balance: number; due: string; lastPayment: string; history: LedgerEntry[] };
 
-export type Sale = { id: string; time: string; items: string; amount: number; method: 'Cash' | 'bKash' | 'Nagad' };
+export type Sale = { id: string; time: string; items: string; amount: number; method: PaymentMethod };
+export const paymentMethods = ['Cash', 'bKash', 'Nagad', 'Baki'] as const;
+export type PaymentMethod = (typeof paymentMethods)[number];
 
 export type RescueDeal = { id: string; kind: 'freshdeal' | 'cancelled-order'; productId: string; shopId: string; price: number; regular: number; qty: number; note: string; expiresOn: string };

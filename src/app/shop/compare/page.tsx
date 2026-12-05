@@ -4,7 +4,7 @@ import { useLanguage } from '@/components/language';
 
 import { useState } from 'react';
 import { Minus, Plus } from 'lucide-react';
-import { Empty, PageHead } from '@/components/ui';
+import { Empty, PageHead, Tile } from '@/components/ui';
 import { compareBasket, money } from '@/lib/logic';
 import { shopPrices, shops } from '@/lib/mock-data';
 import { useDemo } from '@/lib/store';
@@ -45,13 +45,13 @@ export default function Compare() {
         </label>
       </PageHead>
 
-      <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-10 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <section aria-labelledby="list-title">
           <h2 id="list-title" className="section-title mb-3">{t("Your list")}</h2>
           <ul className="m-0 grid list-none gap-2 p-0">
             {items.map(p => (
               <li key={p.id} className="flex items-center justify-between gap-3 border-b border-rule py-2">
-                <div><p className="font-semibold">{t(p.name)}</p><p className="muted text-xs">{p.pack}</p></div>
+                <div className="flex items-center gap-3"><Tile product={p} small /><div><p className="font-semibold">{t(p.name)}</p><p className="muted text-xs">{p.pack}</p></div></div>
                 <div className="flex items-center gap-1">
                   <button type="button" className="icon-btn" aria-label={`One less ${p.name}`} onClick={() => setQty(p.id, cart[p.id] - 1)}><Minus size={16} /></button>
                   <span className="num w-8 text-center font-semibold" aria-live="polite">{cart[p.id]}</span>
