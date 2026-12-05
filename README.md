@@ -1,137 +1,55 @@
-# ShodAI: frontend v2 (static demo)
+# ShodAI
 
-ShodAI helps neighbourhood grocery shops in Bangladesh stop near-expiry stock from going to waste, and lets budget shoppers nearby buy it for less. The loop is **Predict → Prevent → Redistribute → Recover**.
+**Aethermind 2026 · Daily Goods (FMCG) & Retail · Round 1 prototype**
 
-This branch (`frontend-v2`) is a second, independent frontend for the Aethermind 2026 preliminary round (Daily Goods (FMCG) and Retail). It keeps the features and workflow of the first demo on `main` but is a new build. Every screen runs on sample data in the browser. As the rulebook requires before 11 Dec 2026, there is no backend, database, API integration or AI model.
+**Live demo:** [shodai-five.vercel.app](https://shodai-five.vercel.app/)
 
-## Run
+## Project overview
 
-```powershell
-npm install
+ShodAI helps neighbourhood grocers in Bangladesh manage expiry and surplus stock, and helps shoppers find more affordable groceries nearby. Shop owners record stock by batch and review demand forecasts and expiry risks. They can offer surplus to another shop through **StockBridge**, publish a discount through **FreshDeal**, or review supplier return terms. Shoppers can compare basket prices, find nearby shops and reserve deals. Shoppers can also order home delivery: the shop owner assigns a free rider, and the shopper, the shop and any shop waiting on a StockBridge transfer can follow the rider live. The interface works in English and Bangla.
+
+## Tech stack
+
+| Layer | Round 1 prototype | Planned functional build |
+|---|---|---|
+| Frontend | Next.js 16 App Router with static export, React 19, TypeScript, Tailwind CSS 4, Lucide React | Next.js frontend on Vercel |
+| Backend and data | Browser state, sample data, `localStorage` and `sessionStorage` | Python FastAPI modular monolith with REST/JSON, Supabase PostgreSQL, Auth and Storage. Supabase Realtime and HTTP streaming/SSE where needed. |
+| AI assistant and Knowledge Hub | Scripted Bangla/English assistant, sample document excerpts and a manual supplier-terms form | Gemini Flash with function calling. **Agentic RAG** for supplier and storage documents using Gemini Embedding and pgvector, followed by hybrid retrieval with PostgreSQL full-text search and Reciprocal Rank Fusion. Answers cite the source document and page. |
+| Forecasting and matching | Sample forecasts and browser-side rescue and basket calculations | Python with Pandas, NumPy and scikit-learn. Evaluate XGBoost against a moving-average baseline. Use OR-Tools if the matching constraints warrant it. |
+| Deployment | Static frontend | One GitHub repository with separately deployed frontend and backend. Vercel for the frontend, Railway for FastAPI, and managed Supabase. |
+
+## Run and try the prototype
+
+Open the [live demo](https://shodai-five.vercel.app/), or run it locally with **Node.js 22.18+** and npm. From the repository root, run:
+
+```sh
+npm ci
 npm run dev
 ```
 
-Open http://localhost:3000.
+Then open [http://localhost:3000](http://localhost:3000). On either site, go to **Sign in**, select a role under **Quick access**, then submit the prefilled form. Use the language switch in the header to change between English and Bangla.
 
-```powershell
+| Role | Demo email | What to try |
+|---|---|---|
+| Shop owner | `nabil@shodai.local` | Open **Inventory** to see stock by batch, **Retail Rescue** to review an expiry-risk plan, and **FreshDeal** to publish a sample discount. In **Orders**, assign a free rider to a delivery order and follow them on the map. |
+| Shopper | `sadia@shodai.local` | Compare a basket, check **Nearby**, or find the published discount under **Rescue deals**. At checkout, choose home delivery, drop a pin for the address and pick a payment option. Track the rider under **My orders**, where the 4-digit handover code is shown. |
+| Rider | `rafiq@shodai.local` | Go online, accept a pickup request, mark the order collected, then finish the delivery with the receiver's 4-digit code. |
+
+The shared demo password is `ShodAIDemo!`. The inventory demo uses **5 December 2026** as its reference date.
+
+To see a full delivery, open three tabs in the same browser and sign in as a different role in each. Demo data is shared across tabs, so an order placed by the shopper appears for the shop owner, and the rider's position updates in every tab. Riders move on a sample neighbourhood map at demo speed, so a trip takes a minute or two. **Orders → Restart the delivery demo** restores the sample deliveries.
+
+To run the project checks:
+
+```sh
 npm run typecheck
 npm run check:logic
 npm run build
 ```
 
-- `check:logic` runs assert-based checks on the rescue and basket arithmetic in `src/lib/logic.ts`. One case is the brief's condensed-milk example, which recovers ৳5,400.
-- `build` writes a static export to `.next-shodai/` (the `distDir` in `next.config.mjs`), which can be served by any static host.
+## AI, API and library disclosures
 
-## Try it
-
-| Account | Email | Opens |
-|---|---|---|
-| Shop owner (Nabil Ahmed, Nabil Store) | `nabil@shodai.local` | `/retailer` |
-| Shopper (Sadia Rahman) | `sadia@shodai.local` | `/shop` |
-
-The landing page (`/`) leads to sign-in and sign-up (`/signin`). Pick either account under **Quick access** on the sign-in page; it fills in the email and the shared password (`ShodAIDemo!`). You can also create an account with any email and a password of 8 or more characters. A shop owner also gives a mobile number, the shop's name, type (grocery, pharmacy, super shop, general store), area and street address; opening hours and a trade licence number are optional. Both sides have a **Profile** page to edit these details. Accounts live only in this browser, and every shop account sees the same sample stock.
-
-The demo day is fixed at **Saturday 5 Dec 2026** so the numbers repeat.
-
-A good path through the demo:
-
-1. **Shop owner → Today.** 137 units could expire unsold.
-2. **Retail Rescue.** Condensed milk: 100 in the batch, 40 expected sales, 60 at risk. The plan sends 30 to Shapla Store, which asked for them, and marks the other 30 down. It recovers ৳5,400.
-3. **FreshDeal.** Approve a markdown. The pink sticker lands on the batch.
-4. Sign out, then sign in as the **shopper → Rescue deals**. The same markdown is listed with its expiry date. Reserve one and open the basket.
-5. **Compare** a basket across four shops, and **Ask the copilot** a question in English or Bangla.
-
-## Screens
-
-**Shop owner (`/retailer`)**
-
-- Today
-- Inventory: batches, search in English or Bangla, add product, record a sale, CSV export.
-- Sales
-- StockMind: 14-day forecast and reorder size.
-- Retail Rescue
-- FreshDeal
-- StockBridge: nearby shops' requests and yours.
-- Smart Baki: credit khata, Bangla reminder preview, partial payments.
-- Knowledge hub: supplier terms with page citations.
-
-**Shopper (`/shop`)**
-
-- Discover
-- Compare: one basket priced at each shop, plus the cheapest split.
-- Rescue deals: FreshDeal markdowns and cancelled-order rescue.
-- Nearby: sketch map.
-- Authenticity: label photo checklist.
-- Basket, with a checkout preview.
-
-**Both sides:** a scripted copilot in English and Bangla. Each reply names the agent tool the real copilot would call.
-
-## Where the backend plugs in
-
-The types in `src/lib/types.ts` follow the data model in our architecture brief:
-
-- products and batches, each batch with its own expiry date;
-- shops, suppliers with return policies, offers, stock requests, the credit ledger, and rescue deals.
-
-All sample data sits in one file, `src/lib/mock-data.ts`, and all state in one provider, `src/lib/store.tsx`. After 11 Dec those two files are swapped for calls to the planned FastAPI service (Supabase Postgres with pgvector). The screens stay as they are.
-
-| Screen | Reads / writes today | Planned copilot tool |
-|---|---|---|
-| Inventory, Today | `products`, `batches`, `recordSale` | `get_inventory` |
-| StockMind | `planning` forecasts | `get_demand_forecast` |
-| Retail Rescue, FreshDeal | `rescuePlan()`, `offers`, `saveOffer` | `get_expiry_risks` |
-| Sales | `salesByDay`, `salesLog` | `get_sales_report` |
-| Smart Baki | `ledger`, `recordPayment` | `get_credit_balance` |
-| Knowledge hub | `knowledgeDocs` | `search_knowledge_base` |
-| Compare | `compareBasket()`, `shopPrices` | `compare_grocery_prices` |
-
-Endpoint paths will be fixed during the build window. None are called here.
-
-## Demo boundaries
-
-- Every shop, person, phone number, price, forecast and document is fictional.
-- No password is stored. The two quick-access accounts use one shared password; created accounts accept any password of 8+ characters. Sign-in here is a role switch, not real authentication; Supabase Auth replaces it.
-- The interface itself carries no demo labels, so it can be presented as the product. These boundaries are documented here instead.
-- Published offers are kept in `localStorage`, so both roles see them in the same browser. The basket, sales and ledger edits reset on reload.
-- Nothing is sent anywhere. Reminders, transfers, reservations, payments (Cash, bKash and Nagad are shown) and the authenticity check are all simulated, and each one says so on screen.
-
-## Design
-
-Theme: **Saffron night**.
-
-- **Colours:** porcelain base with espresso for the sidebar, hero and dark bands; one saffron accent; a sage-leaf green for fresh produce and settled states (paid, approved). 1px borders, soft shadows, 8–12px corners. All values live in `src/app/styles/tokens.css`.
-- **Product tiles:** typographic Bangla price tags, not product photos.
-- **Shop photographs:** five real grocery and super-shop photos from Bangladesh crossfade slowly behind the landing hero and the sign-in panel, under a dark tint so the text stays readable.
-- **Signature element:** the markdown sticker a shop owner stamps on an at-risk batch. On the landing page it travels across a small neighbourhood map to the shops nearby.
-- **Motion:** the photo crossfade with a slow zoom, a tilted map plane with floating shelf tags in the hero (it follows the mouse a little), a count-up on Today, bars that grow, one scroll reveal. Everything stops under `prefers-reduced-motion`.
-- **Fonts:** Instrument Serif for headings, Manrope for the interface, Hind Siliguri for Bangla.
-
-## Tools and AI disclosure
-
-- **Built with:** Next.js 16 (App Router, static export), React 19, TypeScript, Tailwind CSS 4 (layout utilities only), lucide-react icons.
-- **Fonts:** Google Fonts via `next/font`, all under the SIL Open Font License.
-- **AI coding assistant:** Claude Code (Anthropic) wrote this frontend, guided by the team's brief.
-- **Design skill:** the Hallmark design skill set the theme and ran the design lint.
-- **No AI-generated images are used.**
-- **Photographs** (in `public/photos/`, credited on the landing page too; resized for the web, and the Khulna photo cropped from portrait to landscape; the CC BY-SA ones stay under CC BY-SA 4.0):
-  - [Supermarket in Dhaka, November 2017 (03)](https://commons.wikimedia.org/wiki/File:Supermarket_in_Dhaka,_November_2017_03.jpg) by Kritzolina, CC BY-SA 4.0
-  - [Supermarket in Dhaka, November 2017 (02)](https://commons.wikimedia.org/wiki/File:Supermarket_in_Dhaka,_November_2017_02.jpg) by Kritzolina, CC BY-SA 4.0
-  - [Sundries Merchant](https://commons.wikimedia.org/wiki/File:Sundries_Merchant_(27708842611).jpg) by David Stanley, CC BY 2.0
-  - [Naga bazar shopping centre](https://commons.wikimedia.org/wiki/File:Naga_bazar_shopping_centre.jpg) by NagaBazarRajshahi, CC BY-SA 4.0
-  - [Grocery shop interior with packaged dry goods, Khulna](https://commons.wikimedia.org/wiki/File:Grocery_shop_interior_with_packaged_dry_goods_Khulna.jpg) by TanvirSdq, CC BY-SA 4.0
-- **No external APIs are called.**
-
-## Structure
-
-```text
-src/app/page.tsx              Landing page
-src/app/signin/               Sign in / create account
-src/app/retailer/*            Shop owner workspace (9 screens and a profile)
-src/app/shop/*                Shopper side (5 screens and a profile)
-src/components/               Shell, dialogs, copilot, chart, offer editor
-src/lib/types.ts              Domain types (backend contract)
-src/lib/mock-data.ts          All sample data
-src/lib/logic.ts              Pure rescue, pricing and basket logic
-src/lib/store.tsx             Demo state (session, offers, basket, ledger)
-scripts/check-logic.mjs       Logic self-check
-```
+- **AI-assisted development and assets.** Anthropic Claude Code and OpenAI Codex assisted with frontend development. The team used the Hallmark design skill for the frontend theme. OpenAI image generation was used for demo product imagery. The assistant shown in the prototype uses scripted responses.
+- **APIs and integrations.** The prototype uses browser geolocation when the shopper selects **Use my location** and opens Google Maps through a link. Delivery tracking, rider location, checkout, payments, SMS reminders and product authenticity checks are simulated. The bKash, Nagad, Visa and Mastercard marks at checkout are simple placeholders drawn in brand colours, not official logo files, and no payment is processed. Supabase, Gemini, PDF retrieval and embedded map integrations are planned. Running the prototype requires no service API keys.
+- **Libraries and fonts.** Direct dependencies and versions are listed in [package.json](package.json), with the dependency tree pinned in [package-lock.json](package-lock.json). Instrument Serif, Manrope, Hind Siliguri and Galada are loaded via `next/font` from Google Fonts.
+- **Prototype data and photography.** Sample shops, people, riders, orders, sales histories and forecasts are fictional. Sample shelf prices are informed by Chaldal and Shwapno listings, with no live price feed. The landing page credits its Wikimedia Commons photos, with per-image sources and licences recorded in [src/lib/photos.ts](src/lib/photos.ts).
