@@ -18,13 +18,13 @@ export type RiderProfile = { nid: string; vehicle: VehicleType; plate?: string }
 
 /** A point on the sample neighbourhood map (0–100 on both axes). */
 export type MapPoint = { x: number; y: number };
-/** A rider other people see when assigning or tracking. `id` is the rider's account email. */
+/** A rider other people see when tracking. `id` is the rider's account email. */
 export type Rider = { id: string; name: string; phone: string; vehicle: VehicleType; plate?: string; rating: number; trips: number; base: MapPoint };
 /** One end of a delivery. */
 export type Stop = MapPoint & { name: string; address: string; phone?: string };
 /**
  * A delivery job, shared by the shop, the rider and whoever is waiting for it.
- * new: waiting for the shop to assign a rider · assigned: rider asked, not yet accepted ·
+ * new: ShodAI is finding the nearest free rider · assigned: that rider was asked, not yet accepted ·
  * heading: rider accepted and is riding to the shop · picked: collected, on the way · delivered.
  */
 export type DeliveryStatus = 'new' | 'assigned' | 'heading' | 'picked' | 'delivered' | 'cancelled';
@@ -32,7 +32,7 @@ export type Delivery = {
   id: string;
   code: string;
   kind: 'order' | 'transfer';
-  /** The shop that sends the goods and assigns the rider. */
+  /** The shop that sends the goods. */
   shopId: string;
   from: Stop;
   to: Stop;
@@ -49,7 +49,11 @@ export type Delivery = {
   coldChain?: boolean;
   riderId?: string;
   riderStart?: MapPoint;
+  /** Street distance from the rider to the shop when ShodAI matched them. */
+  matchKm?: number;
   declinedBy: string[];
+  /** Riders who did not answer in time; the job moved on to the next nearest. */
+  missedBy?: string[];
   status: DeliveryStatus;
   otp: string;
   createdAt: number;

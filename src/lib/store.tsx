@@ -7,8 +7,8 @@
 // - everything else (stock, sales, ledger, basket): memory, reset on refresh
 // After Dec 11 these actions become calls to the FastAPI service; the screens keep the same shapes.
 import { useLanguage } from '@/components/language';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { isActive, isDelivery, liveState, seedDeliveries } from './delivery';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { ANSWER_WITHIN_MS, isActive, isDelivery, liveState, rankRiders, seedDeliveries } from './delivery';
 import { batches as seedBatches, DEMO_PASSWORD, DEMO_TODAY, ledger as seedLedger, myStockRequests, OWN_SHOP_ID, products as seedProducts, sampleAccounts, seedOffers, seedRiders, seedRidersOnline, seedSuppliers, seedTransfers, shops as sampleShops } from './mock-data';
 import { accountError, atRisk, isBdMobile, isDiscount } from './logic';
 import { isCoordinates } from './locations';
@@ -368,7 +368,9 @@ function useDemoState() {
     ];
   }, [accountsRaw, account]);
   const riderId = account?.role === 'rider' ? (account.from ?? account.email) : null;
-  /** offline · available · requested (asked, not answered) · busy (on a job). Only available riders can be assigned. */
+  const ridersRef = useRef(riders);
+  useEffect(() => { ridersRef.current = riders; }, [riders]);
+  /** offline · available · requested (asked, not answered) · busy (on a job). Only available riders get matched. */
   const riderState = useCallback((id: string) => {
     const job = deliveries.find(d => d.riderId === id && isActive(d));
     if (job) return job.status === 'assigned' ? 'requested' as const : 'busy' as const;
@@ -380,7 +382,7 @@ function useDemoState() {
     if (!on && deliveries.some(d => d.riderId === riderId && (d.status === 'heading' || d.status === 'picked'))) return 'Finish your current delivery before going offline.';
     try {
       localStorage.setItem(KEYS.online, JSON.stringify({ ...JSON.parse(localStorage.getItem(KEYS.online) || '{}'), [riderId]: on }));
-      if (!on) updateDeliveries(rows => rows.map(d => d.riderId === riderId && d.status === 'assigned' ? { ...d, status: 'new', riderId: undefined, declinedBy: [...d.declinedBy, riderId] } : d));
+      if (!on) updateDeliveries(rows => rows.map(d => d.riderId === riderId && d.status === 'assigned' ? { ...d, status: 'new', riderId: undefined, assignedAt: undefined, riderStart: undefined, matchKm: undefined, declinedBy: [...d.declinedBy, riderId] } : d));
       emit();
       return null;
     } catch { return 'Turn on browser storage to go online.'; }
@@ -390,7 +392,7 @@ function useDemoState() {
     const ok = updateDeliveries(rows => rows.map(d => { if (d.id !== id) return d; const next = edit(d); if (typeof next === 'string') { problem = next; return d; } return next; }));
     return problem ?? (ok ? null : 'Could not save in this browser.');
   };
-  /** A shopper's home-delivery order goes to the shop's dispatch board. Returns the new job's id. */
+  /** A shopper's home-delivery order. ShodAI matches it with the nearest free rider. Returns the new job's id. */
   function placeOrder(input: Omit<Delivery, 'id' | 'code' | 'status' | 'declinedBy' | 'createdAt' | 'otp' | 'kind'> & { otp: string }) {
     const id = `d-${Date.now()}`;
     const code = `SD-${2042 + deliveries.filter(d => d.kind === 'order').length}`;
@@ -405,39 +407,41 @@ function useDemoState() {
     updateDeliveries(rows => [{ ...input, id, code: `ST-${1181 + deliveries.filter(d => d.kind === 'transfer').length}`, kind: 'transfer', status: 'new', declinedBy: [], createdAt: Date.now() }, ...rows]);
     return id;
   }
-  const assignRider = (id: string, rider: string) => riderState(rider) !== 'available' ? 'That rider is not available right now.'
-    : editDelivery(id, d => d.status !== 'new' ? 'This job already has a rider.' : { ...d, status: 'assigned', riderId: rider, assignedAt: Date.now() });
-  const unassign = (id: string) => editDelivery(id, d => d.status !== 'assigned' ? 'The rider has already accepted.' : { ...d, status: 'new', riderId: undefined, assignedAt: undefined });
   const respond = (id: string, accept: boolean) => editDelivery(id, d => {
     if (d.status !== 'assigned' || d.riderId !== (riderId ?? d.riderId)) return 'This request is no longer waiting for you.';
-    if (!accept) return { ...d, status: 'new', riderId: undefined, assignedAt: undefined, declinedBy: [...d.declinedBy, d.riderId!] };
-    return { ...d, status: 'heading', acceptedAt: Date.now(), riderStart: riders.find(r => r.id === d.riderId)?.base };
+    if (!accept) return { ...d, status: 'new', riderId: undefined, assignedAt: undefined, riderStart: undefined, matchKm: undefined, declinedBy: [...d.declinedBy, d.riderId!] };
+    return { ...d, status: 'heading', acceptedAt: Date.now(), riderStart: d.riderStart ?? riders.find(r => r.id === d.riderId)?.base };
   });
   const markPicked = (id: string) => editDelivery(id, d => d.status !== 'heading' ? 'Accept the job first.' : { ...d, status: 'picked', pickedAt: Date.now() });
   const completeDelivery = (id: string, code: string) => editDelivery(id, d => d.status !== 'picked' ? 'Collect the order first.' : code.trim() !== d.otp ? 'That code does not match. Ask the receiver for the 4-digit code.' : { ...d, status: 'delivered', deliveredAt: Date.now() });
-  const cancelOrder = (id: string) => editDelivery(id, d => d.status === 'new' || d.status === 'assigned' ? { ...d, status: 'cancelled', riderId: undefined } : 'The rider has the order already.');
+  const cancelOrder = (id: string) => editDelivery(id, d => d.status === 'new' || d.status === 'assigned' ? { ...d, status: 'cancelled', riderId: undefined, riderStart: undefined, matchKm: undefined } : 'The rider has the order already.');
   const resetDeliveries = () => { try { localStorage.setItem(KEYS.deliveries, JSON.stringify(seedDeliveries(Date.now()))); localStorage.removeItem(KEYS.online); emit(); } catch { /* nothing stored */ } };
 
-  // Simulated riders (everyone but the signed-in rider and the quick-access one) answer by themselves: accept, collect, deliver.
+  // Dispatch runs every second in each open tab, on the shared job list:
+  // 1. A new job goes to the nearest free rider (street distance to the shop). Nobody picks by hand.
+  // 2. A rider who does not answer in time is skipped and the job moves to the next nearest.
+  // 3. Simulated riders (everyone but the signed-in rider and the quick-access one) accept, collect and deliver by themselves.
   useEffect(() => {
     if (!ready) return;
     const tick = setInterval(() => {
       const now = Date.now();
       const bot = (id?: string) => !!id && id !== sampleAccounts.rider.email && id !== riderId && seedRiders.some(r => r.id === id);
+      let on: Record<string, boolean> = seedRidersOnline;
+      try { on = { ...seedRidersOnline, ...JSON.parse(localStorage.getItem(KEYS.online) || '{}') }; } catch { /* defaults */ }
       const taken = new Set<string>();
       updateDeliveriesIfNeeded(rows => rows.map((d, _i, all) => {
-        // Other shops are simulated too: they hand a new job to the nearest free simulated rider.
-        if (d.status === 'new' && d.shopId !== OWN_SHOP_ID && now - d.createdAt > 6000) {
-          let on: Record<string, boolean> = seedRidersOnline;
-          try { on = { ...seedRidersOnline, ...JSON.parse(localStorage.getItem(KEYS.online) || '{}') }; } catch { /* defaults */ }
-          const free = seedRiders.filter(r => bot(r.id) && on[r.id] && !d.declinedBy.includes(r.id) && !taken.has(r.id) && !all.some(x => x.riderId === r.id && isActive(x)))
-            .sort((x, y) => Math.hypot(x.base.x - d.from.x, x.base.y - d.from.y) - Math.hypot(y.base.x - d.from.x, y.base.y - d.from.y))[0];
-          if (free) taken.add(free.id);
-          return free ? { ...d, status: 'assigned', riderId: free.id, assignedAt: now } : d;
+        if (d.status === 'assigned' && d.riderId && !bot(d.riderId) && d.assignedAt && now - d.assignedAt > ANSWER_WITHIN_MS) {
+          return { ...d, status: 'new', riderId: undefined, assignedAt: undefined, riderStart: undefined, matchKm: undefined, missedBy: [...(d.missedBy ?? []), d.riderId] };
+        }
+        if (d.status === 'new' && now - d.createdAt > 1500) {
+          const best = rankRiders(d, ridersRef.current, all, on, now).find(x => !taken.has(x.rider.id));
+          if (!best) return d;
+          taken.add(best.rider.id);
+          return { ...d, status: 'assigned', riderId: best.rider.id, assignedAt: now, riderStart: best.spot, matchKm: best.km };
         }
         if (!bot(d.riderId)) return d;
         const rider = seedRiders.find(r => r.id === d.riderId);
-        if (d.status === 'assigned' && d.assignedAt && now - d.assignedAt > 4000) return { ...d, status: 'heading', acceptedAt: now, riderStart: rider?.base };
+        if (d.status === 'assigned' && d.assignedAt && now - d.assignedAt > 4000) return { ...d, status: 'heading', acceptedAt: now, riderStart: d.riderStart ?? rider?.base };
         const live = liveState(d, rider, now);
         if (d.status === 'heading' && live.phase === 'at-shop') return { ...d, status: 'picked', pickedAt: now };
         if (d.status === 'picked' && live.phase === 'at-door' && d.pickedAt && now - d.pickedAt > 8000 + live.km * 60_000) return { ...d, status: 'delivered', deliveredAt: now };
@@ -472,7 +476,7 @@ function useDemoState() {
     drafts, draft, purchaseDrafts, savePurchase, removePurchase, transferDrafts, saveTransfer, removeTransfer,
     ledger, recordPayment, addBaki,
     suppliers, supplierOf, addSupplier, removeSupplier,
-    deliveries, riders, riderId, riderState, online, setOnline, placeOrder, openTransferJob, assignRider, unassign, respond, markPicked, completeDelivery, cancelOrder, resetDeliveries,
+    deliveries, riders, riderId, riderState, online, setOnline, placeOrder, openTransferJob, respond, markPicked, completeDelivery, cancelOrder, resetDeliveries,
     cart, setQty, dealLines, addDeal, removeDeal, favorites, toggleFavorite,
     toast, notify: setToast, lang, setLang,
     copilotOpen, setCopilotOpen, copilotPrompt, setCopilotPrompt, askCopilot,

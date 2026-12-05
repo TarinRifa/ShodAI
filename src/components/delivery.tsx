@@ -4,8 +4,8 @@ import { useLanguage } from '@/components/language';
 
 import { useEffect, useState } from 'react';
 import { Bike, Check, House, Lock, MapPin, Motorbike, Phone, Radio, Scooter, Snowflake, Star, Store, Truck } from 'lucide-react';
-import { Dialog, initials } from './ui';
-import { clock, liveState, onLand, riderPay, streetNear, type Live } from '@/lib/delivery';
+import { initials } from './ui';
+import { clock, liveState, onLand, streetNear, type Live } from '@/lib/delivery';
 import { money } from '@/lib/logic';
 import { useDemo } from '@/lib/store';
 import type { Delivery, MapPoint, Rider, Stop, VehicleType } from '@/lib/types';
@@ -54,7 +54,7 @@ export function LiveMap({ delivery, rider, live, compact = false }: { delivery: 
       <div className="lm-hud">
         {sharing ? <span className="lm-live"><Radio size={13} aria-hidden="true" />{t('Live location')}</span>
           : done ? <span className="lm-live lm-live--done"><Check size={13} aria-hidden="true" />{t('Delivered')}</span>
-          : <span className="lm-live lm-live--off">{delivery.status === 'assigned' ? (compact ? t('Accept to start sharing your location') : t('Waiting for the rider to accept')) : t('Waiting for a rider')}</span>}
+          : <span className="lm-live lm-live--off">{delivery.status === 'assigned' ? (compact ? t('Accept to start sharing your location') : t('Waiting for the rider to accept')) : t('Finding the nearest rider')}</span>}
         {sharing && <span className="lm-eta"><b className="num">{live.etaMin}</b> {t('min')}</span>}
       </div>
     </div>
@@ -190,7 +190,7 @@ export function TrackPanel({ delivery, showCode = false }: { delivery: Delivery;
       <LiveMap delivery={delivery} rider={rider} live={live} />
       <div className="track__side">
         {rider ? <RiderCard rider={rider} sharing={delivery.status === 'heading' || delivery.status === 'picked'} />
-          : <p className="note">{delivery.kind === 'order' ? t('The shop will assign a rider in a moment.') : `${delivery.from.name} ${t('will assign a rider.')}`}</p>}
+          : <p className="note">{t('Finding the nearest free rider…')}</p>}
         {showCode && delivery.status !== 'delivered' && delivery.status !== 'cancelled' && (
           <div className="otp-show"><Lock size={16} aria-hidden="true" /><span>{t('Hand-over code')}<small>{t('Tell the rider only when the goods are in your hands.')}</small></span><b className="num">{delivery.otp}</b></div>
         )}
@@ -205,57 +205,11 @@ export function TrackPanel({ delivery, showCode = false }: { delivery: Delivery;
   );
 }
 
-/** The shop picks who delivers; only riders who are online and free can take it. */
-export function AssignRiderDialog({ delivery, open, onClose }: { delivery: Delivery | null; open: boolean; onClose: () => void }) {
-  const { t } = useLanguage();
-  const { riders, riderState, assignRider, notify } = useDemo();
-  const [pick, setPick] = useState('');
-  if (!delivery) return <Dialog open={false} onClose={onClose} title="Assign a rider"><span /></Dialog>;
-  const order = { available: 0, requested: 1, busy: 2, offline: 3 } as const;
-  const list = riders.map(r => ({ r, state: riderState(r.id), km: Math.round(Math.hypot(r.base.x - delivery.from.x, r.base.y - delivery.from.y) * 0.03 * 10) / 10 }))
-    .sort((a, b) => order[a.state] - order[b.state] || a.km - b.km);
-  const free = list.filter(x => x.state === 'available').length;
-  const chosen = list.find(x => x.r.id === pick && x.state === 'available');
-  const label = { available: t('Available'), requested: t('Asked by another shop'), busy: t('On a delivery'), offline: t('Offline') };
-  return (
-    <Dialog open={open} onClose={() => { setPick(''); onClose(); }} title="Assign a rider">
-      <p className="muted text-sm">{delivery.code} · {delivery.from.name} → {delivery.to.name} · {t('Pays the rider')} {money(riderPay(delivery))}</p>
-      <p className="text-sm"><b className="num">{free}</b> {t(free === 1 ? 'rider free near' : 'riders free near')} {delivery.from.name}</p>
-      <ul className="rider-pick" role="radiogroup" aria-label={t('Riders')}>
-        {list.map(({ r, state, km }) => {
-          const Icon = vehicleIcon[r.vehicle];
-          const can = state === 'available';
-          return (
-            <li key={r.id}>
-              <button type="button" role="radio" aria-checked={pick === r.id} disabled={!can} onClick={() => setPick(r.id)} data-state={state}>
-                <span className="avatar" aria-hidden="true">{initials(r.name)}</span>
-                <span className="min-w-0 flex-1 text-left">
-                  <b className="block">{r.name}{delivery.declinedBy.includes(r.id) && <small className="muted"> · {t('declined before')}</small>}</b>
-                  <small className="muted"><Icon size={12} aria-hidden="true" className="inline align-[-2px]" /> {t(r.vehicle)} · {km} {t('km away')} · ★ {r.rating.toFixed(1)}</small>
-                </span>
-                <span className="rider-state" data-state={state}>{label[state]}</span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-      <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className="btn btn--primary" disabled={!chosen} onClick={() => {
-          const problem = assignRider(delivery.id, pick);
-          notify(problem ?? `Request sent to ${chosen!.r.name}. You can track the rider once they accept.`);
-          if (!problem) { setPick(''); onClose(); }
-        }}>{chosen ? `${t('Send to')} ${chosen.r.name.split(' ')[0]}` : t('Choose an available rider')}</button>
-        <span className="note">{t('Busy and offline riders cannot be assigned.')}</span>
-      </div>
-    </Dialog>
-  );
-}
-
 /** A status pill for lists. */
 export function DeliveryTag({ delivery, live }: { delivery: Delivery; live?: Live }) {
   const { t } = useLanguage();
   const text = {
-    new: delivery.kind === 'order' ? t('Needs a rider') : t('Waiting for a rider'), assigned: t('Rider asked'),
+    new: t('Finding a rider'), assigned: t('Rider asked'),
     heading: live?.phase === 'at-shop' ? t('Rider at the shop') : t('Rider heading to shop'),
     picked: live?.phase === 'at-door' ? t('At the door') : t('On the way'), delivered: t('Delivered'), cancelled: t('Cancelled'),
   }[delivery.status];

@@ -80,6 +80,28 @@ export const otp = () => String(1000 + Math.floor(Math.random() * 9000));
 
 export const isActive = (d: Delivery) => d.status === 'assigned' || d.status === 'heading' || d.status === 'picked';
 
+/** A matched rider has this long to accept before the job goes to the next nearest. */
+export const ANSWER_WITHIN_MS = 45_000;
+
+/** Where a rider is now: the door of their last drop if they finished within half an hour, else their base. */
+export function riderSpot(rider: Rider, all: Delivery[], now: number): MapPoint {
+  const last = all.filter(d => d.riderId === rider.id && d.status === 'delivered' && d.deliveredAt && now - d.deliveredAt < 30 * 60_000)
+    .sort((a, b) => (b.deliveredAt ?? 0) - (a.deliveredAt ?? 0))[0];
+  return last ? { x: last.to.x, y: last.to.y } : rider.base;
+}
+
+/**
+ * Riders who can take a job, nearest first by street distance to the pickup shop (ties go to the higher rating).
+ * Only riders who are online, free, and have not already declined or missed this job count.
+ */
+export function rankRiders(d: Delivery, riders: Rider[], all: Delivery[], online: Record<string, boolean>, now: number) {
+  const passed = [...d.declinedBy, ...(d.missedBy ?? [])];
+  return riders
+    .filter(r => online[r.id] && !passed.includes(r.id) && !all.some(x => x.id !== d.id && x.riderId === r.id && isActive(x)))
+    .map(r => { const spot = riderSpot(r, all, now); return { rider: r, spot, km: Math.round(legKm(spot, d.from) * 100) / 100 }; })
+    .sort((a, b) => a.km - b.km || b.rider.rating - a.rider.rating);
+}
+
 /** Sample jobs, timed from the moment this browser first opens the demo. */
 export function seedDeliveries(now: number): Delivery[] {
   const nabil = shopStop(OWN_SHOP_ID);

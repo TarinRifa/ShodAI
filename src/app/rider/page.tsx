@@ -5,7 +5,7 @@ import { useLanguage } from '@/components/language';
 import { useState } from 'react';
 import { ArrowRight, Banknote, Check, CircleCheck, KeyRound, MapPin, Navigation, Package, Phone, Power, Radar, Snowflake, Star, Store, Wallet, X } from 'lucide-react';
 import { LiveMap, useNow, vehicleIcon } from '@/components/delivery';
-import { clock, legKm, liveState, riderPay } from '@/lib/delivery';
+import { ANSWER_WITHIN_MS, clock, legKm, liveState, riderPay } from '@/lib/delivery';
 import { money } from '@/lib/logic';
 import { OWN_SHOP_ID } from '@/lib/mock-data';
 import { useDemo } from '@/lib/store';
@@ -36,7 +36,7 @@ export default function RiderHome() {
 
   function toggle() {
     const problem = setOnline(!online);
-    notify(problem ?? (online ? 'You are offline. Shops cannot send you requests.' : 'You are online. Nearby shops can now send you pickup requests.'));
+    notify(problem ?? (online ? 'You are offline. You will not get new requests.' : 'You are online. You will get pickups when you are the nearest free rider.'));
   }
 
   return (
@@ -77,13 +77,13 @@ export default function RiderHome() {
               <span className="rider-wait__radar" aria-hidden="true"><Radar size={30} /></span>
               <div>
                 <h2>{t('Waiting for pickup requests')}</h2>
-                <p className="muted">{t('Shops near')} {account.area ?? 'Mohammadpur'} {t('can see you are free. A request shows here the moment a shop assigns you.')}</p>
+                <p className="muted">{t('Shops near')} {account.area ?? 'Mohammadpur'} {t('can reach you. When you are the nearest free rider to a shop with a job, the request shows here.')}</p>
               </div>
             </> : <>
               <span className="rider-wait__radar" aria-hidden="true"><Power size={28} /></span>
               <div>
                 <h2>{t('You are offline')}</h2>
-                <p className="muted">{t('Shops cannot assign you while you are offline. Go online when you are ready to ride.')}</p>
+                <p className="muted">{t('You get no requests while you are offline. Go online when you are ready to ride.')}</p>
                 <button type="button" className="btn btn--primary mt-3" onClick={toggle}><Power size={16} aria-hidden="true" />{t('Go online')}</button>
               </div>
             </>}
@@ -114,12 +114,12 @@ function RequestCard({ delivery: d, me, now }: { delivery: Delivery; me: Rider; 
   const { t } = useLanguage();
   const { respond, notify } = useDemo();
   const live = liveState(d, me, now || d.createdAt);
-  const waited = d.assignedAt && now ? Math.floor((now - d.assignedAt) / 1000) : 0;
+  const left = d.assignedAt && now ? Math.max(0, Math.ceil((d.assignedAt + ANSWER_WITHIN_MS - now) / 1000)) : 0;
   return (
     <article className="req-card">
       <header className="req-card__head">
         <span className={`tag ${d.kind === 'transfer' ? 'tone-leaf' : 'tone-accent'}`}>{d.kind === 'transfer' ? t('Shop-to-shop transfer') : t('Home delivery')}</span>
-        <span className="muted text-xs">{d.code}{waited > 0 ? ` · ${t('asked')} ${waited < 60 ? `${waited}s` : `${Math.floor(waited / 60)} min`} ${t('ago')}` : ''}</span>
+        <span className="muted text-xs">{d.code}{left > 0 ? ` · ${t('Accept within')} ${left}s` : ''}</span>
       </header>
       <div className="req-card__pay"><small>{t('You earn')}</small><b className="num">{money(riderPay(d))}</b></div>
       <ol className="req-route">
@@ -135,7 +135,7 @@ function RequestCard({ delivery: d, me, now }: { delivery: Delivery; me: Rider; 
       <LiveMap delivery={d} rider={me} live={live} compact />
       <div className="flex gap-2">
         <button type="button" className="btn btn--primary btn--lg flex-1" onClick={() => notify(respond(d.id, true) ?? `Accepted. Head to ${d.from.name}. Your live location is now shared.`)}><Check size={18} aria-hidden="true" />{t('Accept')}</button>
-        <button type="button" className="btn btn--lg" onClick={() => notify(respond(d.id, false) ?? 'Declined. The shop will ask another rider.')}><X size={18} aria-hidden="true" />{t('Decline')}</button>
+        <button type="button" className="btn btn--lg" onClick={() => notify(respond(d.id, false) ?? 'Declined. ShodAI will send it to the next nearest rider.')}><X size={18} aria-hidden="true" />{t('Decline')}</button>
       </div>
     </article>
   );

@@ -88,7 +88,7 @@ function headline(d: Delivery, rider: Rider | undefined, now: number, t: (s: str
   const first = rider?.name.split(' ')[0] ?? '';
   const live = liveState(d, rider, now || d.createdAt);
   switch (d.status) {
-    case 'new': return `${d.from.name} ${t('is packing your order')}`;
+    case 'new': return `${d.from.name} ${t('is packing your order')} · ${t('finding the nearest rider')}`;
     case 'assigned': return `${t('Asking')} ${first} ${t('to deliver it')}`;
     case 'heading': return live.phase === 'at-shop' ? `${first} ${t('is collecting your order')}` : `${first} ${t('is heading to')} ${d.from.name}`;
     case 'picked': return live.phase === 'at-door' ? `${first} ${t('is at your door')}` : `${first} ${t('is on the way')} · ${live.etaMin} ${t('min')}`;

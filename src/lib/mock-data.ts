@@ -27,7 +27,7 @@ export const sampleAccounts: Record<'retailer' | 'customer' | 'rider', Account> 
 /** Riders around Mohammadpur. Rafiq is the quick-access rider; the others are simulated and answer requests by themselves. */
 export const seedRiders: Rider[] = [
   { id: 'rafiq@shodai.local', name: 'Rafiq Hasan', phone: '01900-000303', vehicle: 'Motorbike', plate: 'Dhaka Metro-HA 12-3456', rating: 4.9, trips: 312, base: { x: 54, y: 64 } },
-  { id: 'jamal@shodai.local', name: 'Jamal Uddin', phone: '01900-000404', vehicle: 'Bicycle', rating: 4.7, trips: 128, base: { x: 36, y: 42 } },
+  { id: 'jamal@shodai.local', name: 'Jamal Uddin', phone: '01900-000404', vehicle: 'Bicycle', rating: 4.7, trips: 128, base: { x: 33, y: 38 } },
   { id: 'sumon@shodai.local', name: 'Sumon Mia', phone: '01900-000505', vehicle: 'Motorbike', plate: 'Dhaka Metro-LA 21-7788', rating: 4.8, trips: 540, base: { x: 16, y: 20 } },
   { id: 'tania@shodai.local', name: 'Tania Akter', phone: '01900-000606', vehicle: 'Electric scooter', rating: 4.9, trips: 207, base: { x: 82, y: 46 } },
 ];

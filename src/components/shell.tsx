@@ -234,7 +234,7 @@ function BasketDialog({ open, onClose }: { open: boolean; onClose: () => void })
     for (const p of lines) setQty(p.id, 0);
     for (const l of dealLines) removeDeal(l.dealId);
     close();
-    if (delivering) { notify(`Order sent to ${shopName}. They are assigning a rider now.`); router.push('/shop/orders'); }
+    if (delivering) { notify(`Order sent to ${shopName}. ShodAI is finding the nearest rider now.`); router.push('/shop/orders'); }
     else notify('Reserved for pickup. The shop has your order.');
   }
 
