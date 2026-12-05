@@ -10,6 +10,8 @@ ShodAI helps neighbourhood grocers in Bangladesh manage expiry and surplus stock
 
 ## Tech stack
 
+This repository holds only the static Round 1 frontend. Following the competition rules, backend, database and AI code will be written from 11 December 2026, in the build phase.
+
 | Layer | Round 1 prototype | Planned functional build |
 |---|---|---|
 | Frontend | Next.js 16 App Router with static export, React 19, TypeScript, Tailwind CSS 4, Lucide React | Next.js frontend on Vercel |
@@ -51,8 +53,17 @@ npm run build
 
 - **AI-assisted development and assets.** Anthropic Claude Code and OpenAI Codex assisted with frontend development. The team used the Hallmark design skill for the frontend theme. OpenAI image generation was used for the product photos, and each one carries an "AI image" label in the app. The assistant shown in the prototype uses scripted responses.
 - **APIs and integrations.** The prototype uses browser geolocation when the shopper selects **Use my location** and opens Google Maps through a link. Delivery tracking, rider location, checkout, payments, SMS reminders and product authenticity checks are simulated. The bKash, Nagad, Visa and Mastercard marks at checkout are simple placeholders drawn in brand colours, not official logo files, and no payment is processed. Supabase, Gemini, PDF retrieval and embedded map integrations are planned. Running the prototype requires no service API keys.
-- **Libraries and fonts.** Direct dependencies and versions are listed in [package.json](package.json), with the dependency tree pinned in [package-lock.json](package-lock.json). Instrument Serif, Manrope, Hind Siliguri and Galada are loaded via `next/font` from Google Fonts.
+- **Libraries and fonts.** The app uses these open-source libraries: Next.js, React, Tailwind CSS, Lucide React icons and TypeScript. Versions are listed in [package.json](package.json), with the dependency tree pinned in [package-lock.json](package-lock.json). Instrument Serif, Manrope, Hind Siliguri and Galada are loaded via `next/font` from Google Fonts.
 - **Prototype data and photography.** Sample shops, people, riders, orders, sales histories and forecasts are fictional. Sample shelf prices are informed by Chaldal and Shwapno listings, with no live price feed. The landing page credits its Wikimedia Commons photos, with per-image sources and licences recorded in [src/lib/photos.ts](src/lib/photos.ts).
+
+## Team
+
+**Team F0UR04** (AM26-0560), Department of Computer Science and Engineering, Ahsanullah University of Science and Technology:
+
+- Easteak Ahmed (team lead)
+- Rifa Rafia Tarin
+- Mirazum Munira Mahi
+- Naima Sultana
 
 ## License
 
