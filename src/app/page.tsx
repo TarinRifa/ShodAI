@@ -3,7 +3,7 @@
 import { BrandName, LanguageSwitch, useLanguage } from '@/components/language';
 
 import Link from 'next/link';
-import { Facebook, Instagram, Linkedin, Mail, MapPin, Phone, Youtube } from 'lucide-react';
+import { Facebook, Instagram, Linkedin, Mail, MapPin, Phone, ShoppingBasket, Youtube } from 'lucide-react';
 import { Fragment, useEffect, useRef, useState, type PointerEvent } from 'react';
 import { NeighbourhoodMap } from '@/components/neighbourhood-map';
 import { PhotoBackdrop } from '@/components/photo-backdrop';
@@ -140,11 +140,14 @@ function HeroScene() {
       <div className="scene__depth">
       <div className="scene__stage" ref={stage}>
         <div className="scene__plane"><NeighbourhoodMap listed={stuck} /></div>
-        <div className="scene__float scene__tag scene__tag--a" style={{ top: '-12%', left: '34%', '--z': '50px', '--rz': '-3deg' } as React.CSSProperties} aria-hidden="true">
-          <b lang="bn">পাউরুটি</b><span>{t("Sliced bread, 9 at risk")}</span><span className="tag tone-accent">{t("Expires tomorrow")}</span>
+        {/* Two more batches at risk, in colour. */}
+        <div className="scene__float scene__tag scene__tag--a" style={{ top: '-12%', left: '34%', '--z': '50px', '--rz': '-3deg', '--tag-c': '#D8432C' } as React.CSSProperties} aria-hidden="true">
+          <span className="scene__tag-photo"><img src="/photos/products/tomato.webp" alt="" /></span>
+          <span className="scene__tag-text"><b lang="bn">টমেটো</b><span>{t("Tomatoes, 6 kg at risk")}</span><span className="tag tone-accent">{t("3 days left")}</span></span>
         </div>
-        <div className="scene__float scene__tag scene__tag--b" style={{ top: '40%', right: '-9%', '--z': '70px', '--rz': '3deg', animationDelay: '-3s' } as React.CSSProperties} aria-hidden="true">
-          <b lang="bn">দুধ</b><span>{t("UHT milk, 12 at risk")}</span><span className="tag tone-accent">{t("2 days left")}</span>
+        <div className="scene__float scene__tag scene__tag--b" style={{ top: '40%', right: '-9%', '--z': '70px', '--rz': '3deg', '--tag-c': '#3E8E3A', animationDelay: '-3s' } as React.CSSProperties} aria-hidden="true">
+          <span className="scene__tag-photo"><img src="/photos/products/chili.webp" alt="" /></span>
+          <span className="scene__tag-text"><b lang="bn">কাঁচা মরিচ</b><span>{t("Green chillies, 2 packs at risk")}</span><span className="tag tone-accent">{t("2 days left")}</span></span>
         </div>
         <figure className="scene__float scene__card m-0">
           <div className="card relative grid gap-3">
@@ -161,6 +164,23 @@ function HeroScene() {
           </div>
           <figcaption className="visually-hidden">{t("A batch at Nabil Store, Mohammadpur.")}</figcaption>
         </figure>
+        {/* The shopper's side of the same moment: a markdown at the shop becomes a deal on a neighbour's phone. */}
+        <div className="scene__float scene__shopper" data-deal={stuck} aria-live="polite">
+          <span className="scene__shopper-head"><ShoppingBasket size={13} aria-hidden="true" />{t("For shoppers nearby")}</span>
+          {stuck ? (
+            <>
+              <b className="scene__shopper-bn" lang="bn">সাশ্রয়</b>
+              <span>{t("New deal, 300 m away")} · <span className="num">{money(price)}</span> <del className="num">{money(120)}</del></span>
+              <span className="tag tone-leaf">{t("You save")} <span className="num">{money(120 - price)}</span></span>
+            </>
+          ) : (
+            <>
+              <b className="scene__shopper-bn" lang="bn">বাজার</b>
+              <span>{t("Your basket, cheapest nearby")}</span>
+              <span className="tag tone-leaf">{t("Delivered to your door")}</span>
+            </>
+          )}
+        </div>
       </div>
       </div>
     </div>
@@ -168,10 +188,10 @@ function HeroScene() {
 }
 
 const loop = [
-  { word: 'Predict', module: 'StockMind', text: 'Two weeks of demand, per product.', tone: 'tone-white' },
-  { word: 'Prevent', module: 'Expiry alerts', text: 'Flags units that won’t sell in time.', tone: 'tone-leaf' },
-  { word: 'Redistribute', module: 'FreshDeal and StockBridge', text: 'Marks them down or sends them next door.', tone: 'tone-accent' },
-  { word: 'Recover', module: 'Smart basket', text: 'Neighbours buy them; sales feed the forecast.', tone: 'tone-dark' },
+  { word: 'Predict', module: 'StockMind', text: 'Two weeks of demand, per product.', tone: 'tone-white', who: 'For shops' },
+  { word: 'Prevent', module: 'Expiry alerts', text: 'Flags units that won’t sell in time.', tone: 'tone-leaf', who: 'For shops' },
+  { word: 'Redistribute', module: 'FreshDeal and StockBridge', text: 'Marks them down or sends them next door.', tone: 'tone-accent', who: 'Shops to shoppers' },
+  { word: 'Recover', module: 'Smart basket', text: 'Neighbours pay less and get it delivered; every sale feeds the forecast.', tone: 'tone-dark', who: 'For shoppers' },
 ];
 
 function Loop() {
@@ -190,6 +210,7 @@ function Loop() {
             </span>
             <span className="shutter-frame" aria-hidden="true" />
             <span className="loop__n" aria-hidden="true">0{i + 1}</span>
+            <span className="loop__who">{t(s.who)}</span>
             <h3>{t(s.word)}</h3>
             <p className="mod">{t(s.module)}</p>
             <p>{t(s.text)}</p>
@@ -292,7 +313,7 @@ function Sides() {
 const benefits = [
   ['Catch waste early', 'Spot slow-moving batches while there is still time to sell them.'],
   ['Protect shop earnings', 'Recover value through a markdown, a nearby transfer, or an eligible return.'],
-  ['Help neighbours save', 'Give shoppers a way to find nearby offers with prices and expiry dates up front.'],
+  ['Help neighbours save', 'Shoppers find nearby deals with the price and expiry date up front, compare their basket across shops and get it delivered.'],
 ];
 
 function Purpose() {
@@ -313,6 +334,7 @@ function Purpose() {
                   <figure className="purpose-card__media">
                     <img src={photo.src} alt={photo.place} loading="lazy" style={photo.position ? { objectPosition: photo.position } : undefined} />
                     <span className="purpose-card__num" aria-hidden="true">0{i + 1}</span>
+                    {i === 2 && <span className="purpose-card__badge"><ShoppingBasket size={13} aria-hidden="true" />{t("For shoppers")}</span>}
                   </figure>
                   <div className="purpose-card__body">
                     <strong>{t(name)}</strong>
