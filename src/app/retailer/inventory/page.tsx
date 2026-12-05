@@ -5,13 +5,12 @@ import { useLanguage } from '@/components/language';
 import { useRef, useState } from 'react';
 import { Download, Plus } from 'lucide-react';
 import { RecordSale } from '@/components/record-sale';
-import { Dialog, Empty, PageHead, Tile } from '@/components/ui';
-import { atRisk, daysBetween, formatDate, money } from '@/lib/logic';
+import { ChipRow, Dialog, Empty, PageHead, Tile } from '@/components/ui';
+import { atRisk, daysBetween, formatDate, money, NO_EXPIRY } from '@/lib/logic';
 import { DEMO_TODAY, planning } from '@/lib/mock-data';
 import { useDemo } from '@/lib/store';
-import type { Category } from '@/lib/types';
+import { categories, type Category } from '@/lib/types';
 
-const categories: Category[] = ['Staples', 'Dairy & eggs', 'Bakery & snacks', 'Vegetables', 'Fruit', 'Drinks'];
 
 export default function Inventory() {
   const { t, language } = useLanguage();
@@ -94,9 +93,9 @@ export default function Inventory() {
 
       <div className="mb-6 flex flex-wrap items-center gap-3">
         <input className="input max-w-xs" type="search" aria-label={t("Search products")} placeholder={t("Search in English or বাংলা")} value={query} onChange={e => setQuery(e.target.value)} />
-        <div className="tabs" role="group" aria-label={t("Category")}>
+        <ChipRow label={t("Category")} className="min-w-0 flex-[1_1_18rem]">
           {(['All', ...categories] as const).map(c => <button key={c} type="button" className="chip" aria-pressed={cat === c} onClick={() => setCat(c)}>{t(c)}</button>)}
-        </div>
+        </ChipRow>
       </div>
 
       {rows.length === 0 ? (
@@ -116,7 +115,7 @@ export default function Inventory() {
                     <td><div className="flex items-center gap-3"><Tile product={p} small /><div><p className="font-semibold">{t(p.name)}</p><p className="muted text-xs">{p.pack}</p></div></div></td>
                     <td>{t(p.category)}</td>
                     <td className="r font-semibold">{stock} <span className="muted font-normal">{t(p.unit)}{language === 'en' && 's'}</span></td>
-                    <td>{bs[0] ? `${formatDate(bs[0].expiresOn)} (${daysBetween(DEMO_TODAY, bs[0].expiresOn)} days)` : '—'}</td>
+                    <td>{!bs[0] ? '—' : bs[0].expiresOn === NO_EXPIRY ? t('No expiry') : `${formatDate(bs[0].expiresOn)} (${daysBetween(DEMO_TODAY, bs[0].expiresOn)} days)`}</td>
                     <td className="r">{bs[0] ? money(bs[0].price) : '—'}</td>
                     <td><div className="flex flex-wrap gap-1">
                       {stock === 0 ? <span className="tag">{t("Out of stock")}</span> : <>

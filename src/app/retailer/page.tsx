@@ -7,15 +7,15 @@ import { ArrowRight } from 'lucide-react';
 import { Bars } from '@/components/bars';
 import { NeighbourhoodMap } from '@/components/neighbourhood-map';
 import { CountUp, Tile } from '@/components/ui';
-import { atRisk, daysBetween, money, rescuePlan } from '@/lib/logic';
-import { DEMO_TODAY, nearbyRequests, planning, salesByDay, shops, suppliers } from '@/lib/mock-data';
+import { atRisk, daysBetween, money, rescueOptions } from '@/lib/logic';
+import { DEMO_TODAY, nearbyRequests, planning, salesByDay } from '@/lib/mock-data';
 import { useDemo } from '@/lib/store';
 
 const route = { transfer: 'Transfer', return: 'Supplier return', freshdeal: 'FreshDeal' } as const;
 
 export default function Today() {
   const { t } = useLanguage();
-  const { account, batches, products, stockOf, ledger, salesToday, askCopilot } = useDemo();
+  const { account, batches, products, stockOf, ledger, salesToday, askCopilot, supplierOf } = useDemo();
   const risky = batches.filter(b => atRisk(b) > 0).sort((a, b) => a.expiresOn.localeCompare(b.expiresOn));
   const riskUnits = risky.reduce((t, b) => t + atRisk(b), 0);
   const riskValue = risky.reduce((t, b) => t + atRisk(b) * b.costPrice, 0);
@@ -31,7 +31,7 @@ export default function Today() {
           <p>{t("Here is what to rescue, restock and collect today at")} {account?.shop?.name ?? 'your shop'}.</p>
           <div className="mt-6 flex flex-wrap gap-2">
             <Link className="btn btn--primary btn--lg" href="/retailer/rescue">{t("Plan rescues")}</Link>
-            <button type="button" className="btn btn--night btn--lg" onClick={() => askCopilot('What is about to expire?')}>{t("Ask the copilot")}</button>
+            <button type="button" className="btn btn--night btn--lg" onClick={() => askCopilot('What is about to expire?')}>{t("Ask ShodAI 360")}</button>
           </div>
         </div>
         <NeighbourhoodMap />
@@ -56,9 +56,9 @@ export default function Today() {
               <tbody>
                 {risky.map(b => {
                   const p = product(b.productId);
-                  const req = nearbyRequests.find(r => r.productId === b.productId);
-                  const plan = rescuePlan(b, suppliers.find(s => s.id === p.supplierId), req && { quantity: req.quantity, shopName: shops.find(s => s.id === req.shopId)!.name });
+                  const req = nearbyRequests.find(r => r.productId === b.productId && r.status !== 'declined');
                   const days = daysBetween(DEMO_TODAY, b.expiresOn);
+                  const { plan } = rescueOptions(b, supplierOf(p.id), req, days);
                   return (
                     <tr key={b.id}>
                       <td><div className="flex items-center gap-3"><Tile product={p} small /><div><p className="font-semibold">{t(p.name)}</p><p className="muted text-xs">{p.pack}, {b.qty} {t("in batch")}</p></div></div></td>

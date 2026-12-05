@@ -2,6 +2,10 @@
 
 import { createContext, useContext, useEffect, useState } from 'react';
 import { bangla } from '@/lib/bangla';
+import { products } from '@/lib/mock-data';
+
+// Product names translate to their Bangla name unless the dictionary has its own wording.
+const names: Record<string, string> = Object.fromEntries(products.filter(p => p.nameBn).map(p => [p.name, p.nameBn]));
 
 type Language = 'en' | 'bn';
 const LanguageContext = createContext({ language: 'en' as Language, change: (_next: Language) => {}, t: (text: string) => text });
@@ -17,7 +21,8 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     try { localStorage.setItem('shodai.language', next); } catch {}
   }
   function t(text: string) {
-    return language === 'bn' && Object.prototype.hasOwnProperty.call(bangla, text) ? bangla[text] : text;
+    if (language !== 'bn') return text;
+    return Object.prototype.hasOwnProperty.call(bangla, text) ? bangla[text] : names[text] ?? text;
   }
   return <LanguageContext.Provider value={{ language, change, t }}>{children}</LanguageContext.Provider>;
 }

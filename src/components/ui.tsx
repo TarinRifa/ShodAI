@@ -3,10 +3,53 @@
 import { useLanguage } from '@/components/language';
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { CheckCheck, X } from 'lucide-react';
+import { CheckCheck, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import Image from 'next/image';
 import { useDemo } from '@/lib/store';
-import type { Category, Product } from '@/lib/types';
+import { formatDate, returnBy } from '@/lib/logic';
+import { DEMO_TODAY } from '@/lib/mock-data';
+import type { Batch, Category, Product } from '@/lib/types';
+
+/** A row of chips that scrolls sideways, with arrow buttons and a fade on whichever side has more. */
+export function ChipRow({ label, className = '', children }: { label: string; className?: string; children: React.ReactNode }) {
+  const { t } = useLanguage();
+  const ref = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState({ before: false, after: false });
+  function update() {
+    const el = ref.current;
+    if (el) setMore({ before: el.scrollLeft > 1, after: el.scrollLeft + el.clientWidth < el.scrollWidth - 1 });
+  }
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    update();
+    const watch = new ResizeObserver(update);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+  const scroll = (dir: number) => ref.current?.scrollBy({ left: dir * ref.current.clientWidth * 0.7, behavior: 'smooth' });
+  return (
+    <div className={`chip-row ${className}`} data-before={more.before} data-after={more.after}>
+      <div ref={ref} className="tabs" role="group" aria-label={label} onScroll={update}>{children}</div>
+      {more.before && <button type="button" className="chip-row__btn chip-row__btn--before" aria-label={t('Scroll left')} onClick={() => scroll(-1)}><ChevronLeft size={16} aria-hidden="true" /></button>}
+      {more.after && <button type="button" className="chip-row__btn chip-row__btn--after" aria-label={t('Scroll right')} onClick={() => scroll(1)}><ChevronRight size={16} aria-hidden="true" /></button>}
+    </div>
+  );
+}
+
+/** Whether the product's supplier still takes this batch back, and until when. */
+export function ReturnNote({ batch }: { batch: Batch }) {
+  const { language } = useLanguage();
+  const bn = language === 'bn';
+  const s = useDemo().supplierOf(batch.productId);
+  const by = returnBy(batch, s);
+  const name = s?.name ?? '';
+  const text = by === undefined ? (bn ? 'এই সরবরাহকারীর ফেরতের কোনো শর্ত দেওয়া নেই।' : 'No return terms on file for this supplier.')
+    : by === null ? (bn ? `${name} পরের ডেলিভারিতে ফেরত নেয়।` : `${name} takes it back on the next delivery.`)
+    : by < DEMO_TODAY ? (bn ? `${name}-কে ফেরতের সময় শেষ হয়েছে ${formatDate(by)}।` : `Return window with ${name} closed on ${formatDate(by)}.`)
+    : (bn ? `${formatDate(by)} পর্যন্ত ${name}-কে ফেরত দেওয়া যাবে।` : `Returnable to ${name} until ${formatDate(by)}.`);
+  return <p className="muted text-sm">{text}</p>;
+}
 
 /** Native <dialog>: focus trap, Escape and inert background come from the browser. */
 export function Dialog({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode }) {
@@ -32,12 +75,29 @@ export function Dialog({ open, onClose, title, children }: { open: boolean; onCl
 }
 
 const tone: Record<Category, string> = {
-  Staples: 'tone-paper', 'Dairy & eggs': 'tone-white', 'Bakery & snacks': 'tone-paper', Vegetables: 'tone-leaf', Fruit: 'tone-leaf', Drinks: 'tone-dark',
+  Staples: 'tone-paper', 'Spices & sauces': 'tone-accent', 'Meat & fish': 'tone-accent', 'Dairy & eggs': 'tone-white', 'Bakery & snacks': 'tone-paper', Frozen: 'tone-white',
+  Vegetables: 'tone-leaf', Fruit: 'tone-leaf', Drinks: 'tone-dark', 'Baby care': 'tone-white', 'Personal care': 'tone-white', Cleaning: 'tone-paper',
+  'Pet care': 'tone-paper', 'Kitchen & home': 'tone-dark', 'Stationery & toys': 'tone-accent',
 };
 
 const picturedProducts = new Set([
   'rice', 'dal', 'oil', 'condensed', 'milk', 'doi', 'eggs', 'bread',
   'biscuit', 'tomato', 'potato', 'chili', 'onion', 'banana', 'tea', 'juice',
+  'chicken', 'beef', 'mutton', 'duck', 'hilsa', 'pomfret', 'cauliflower', 'cabbage',
+  'cucumber', 'beans', 'garlic', 'ginger', 'pineapple', 'coconut', 'apple', 'dates',
+  'butter', 'ghee', 'cheese', 'tokdoi', 'lassi', 'milk-powder', 'cream', 'cake',
+  'bakorkhani', 'chanachur', 'cashews', 'naru', 'noodles', 'pasta', 'soup', 'shemai',
+  'cornflakes', 'oats', 'jam', 'honey', 'paratha', 'singara', 'nuggets', 'sausage',
+  'fries', 'icecream', 'cola', 'water', 'malt', 'coffee', 'greentea', 'tang',
+  'nazirshail', 'moog', 'chola', 'atta', 'maida', 'sugar', 'salt', 'mustard-oil',
+  'custard', 'turmeric', 'chilli-powder', 'coriander', 'cumin', 'cinnamon', 'biryani-masala', 'pickle',
+  'mayonnaise', 'vanilla', 'diapers', 'baby-wipes', 'formula', 'body-wash', 'shampoo', 'toothpaste',
+  'hair-oil', 'handwash', 'toilet-tissue', 'napkins', 'pads', 'body-spray', 'detergent', 'laundry-soap',
+  'dish-liquid', 'dish-bar', 'toilet-cleaner', 'floor-cleaner', 'air-freshener', 'insect-spray', 'garbage-bags', 'cat-food',
+  'frypan', 'lunch-box', 'water-bottle', 'steel-bowl', 'dinner-plate', 'tablespoon', 'straws', 'cling-wrap',
+  'foil', 'paper-plates', 'bulb', 'batteries', 'colour-pens', 'highlighter', 'colouring-book', 'toy-truck',
+  'balloons',
+  'chips', 'chocolate', 'candy', 'jelly', 'ketchup', 'chilli-sauce',
 ]);
 
 export function Tile({ product, small, fill, children }: { product: Product; small?: boolean; fill?: string; children?: React.ReactNode }) {

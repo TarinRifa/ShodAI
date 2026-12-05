@@ -4,13 +4,13 @@ import { useLanguage } from '@/components/language';
 
 import { useState } from 'react';
 import { Heart, Plus } from 'lucide-react';
-import { Dialog, Empty, PageHead, Tile } from '@/components/ui';
+import { ChipRow, Dialog, Empty, PageHead, Tile } from '@/components/ui';
 import { money } from '@/lib/logic';
 import { shopPrices, shops } from '@/lib/mock-data';
 import { useDemo } from '@/lib/store';
-import type { Category, Product } from '@/lib/types';
+import { categories as productCategories, type Category, type Product } from '@/lib/types';
 
-const categories: (Category | 'All' | 'Saved')[] = ['All', 'Saved', 'Staples', 'Dairy & eggs', 'Bakery & snacks', 'Vegetables', 'Fruit', 'Drinks'];
+const categories: (Category | 'All' | 'Saved')[] = ['All', 'Saved', ...productCategories];
 
 const offers = (pid: string) => shops.map(s => ({ shop: s, price: shopPrices[pid]?.[s.id] ?? null })).filter((x): x is { shop: typeof shops[number]; price: number } => x.price != null).sort((a, b) => a.price - b.price);
 
@@ -32,9 +32,9 @@ export default function Discover() {
       <PageHead title={`What’s on the list, ${account?.name.split(' ')[0]}?`} sub={t("Shelf prices from four shops around Mohammadpur. Add what you need, then compare where it costs least.")} />
       <div className="mb-8 grid gap-3">
         <input className="input max-w-md" type="search" aria-label={t("Search groceries")} placeholder={t("Search: dal, ডিম, milk…")} value={query} onChange={e => setQuery(e.target.value)} />
-        <div className="tabs" role="group" aria-label={t("Category")}>
+        <ChipRow label={t("Category")}>
           {categories.map(c => <button key={c} type="button" className="chip" aria-pressed={cat === c} onClick={() => setCat(c)}>{c === 'Saved' ? `${t('Saved')} (${favorites.length})` : t(c)}</button>)}
-        </div>
+        </ChipRow>
       </div>
       {list.length === 0 ? (
         <Empty title={cat === 'Saved' ? 'Nothing saved yet. Tap the heart on a product to keep it here.' : 'No groceries match that search.'}>

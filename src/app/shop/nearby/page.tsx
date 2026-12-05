@@ -87,7 +87,7 @@ export default function Nearby() {
 
   return (
     <>
-      <PageHead title={t("Shops near you")} sub={t("Find shops and rescue deals within 1 km. The directory includes demo shops.")} />
+      <PageHead title={t("Shops near you")} sub={t("Find shops and rescue deals within 1 km.")} />
       <section className="mb-6 border-b border-rule pb-5" aria-label="Search location">
         <div className="flex flex-wrap items-end gap-3">
           <label className="field min-w-0 grow sm:max-w-sm">{t("Search near")}
@@ -114,7 +114,7 @@ export default function Nearby() {
       </div>
       {nearbyShops.length === 0 ? (
         <Empty title={t("No shops within 1 km.")}>
-          <button type="button" className="btn" onClick={() => { chooseArea(defaultArea); setDealsOnly(false); }}>{t("Explore Mohammadpur demo shops")}</button>
+          <button type="button" className="btn" onClick={() => { chooseArea(defaultArea); setDealsOnly(false); }}>{t("Explore shops in Mohammadpur")}</button>
         </Empty>
       ) : results.length === 0 ? (
         <Empty title={t("No rescue deals in this area.")}><button type="button" className="btn" onClick={() => setDealsOnly(false)}>{t("Show all nearby shops")}</button></Empty>

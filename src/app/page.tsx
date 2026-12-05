@@ -4,7 +4,7 @@ import { LanguageSwitch, useLanguage } from '@/components/language';
 
 import Link from 'next/link';
 import { Facebook, Instagram, Linkedin, Mail, MapPin, Phone, Youtube } from 'lucide-react';
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { Fragment, useEffect, useRef, useState, type PointerEvent } from 'react';
 import { NeighbourhoodMap } from '@/components/neighbourhood-map';
 import { PhotoBackdrop } from '@/components/photo-backdrop';
 import { purposePhotos, shopPhotos } from '@/lib/photos';
@@ -25,6 +25,47 @@ function useSeen<T extends Element>() {
     return () => io.disconnect();
   }, []);
   return [ref, seen] as const;
+}
+
+/** Whether the element is on screen now; flips back when it leaves, so its animation replays each visit. Undefined until first measured. */
+function useInView<T extends Element>(threshold = 0.4) {
+  const ref = useRef<T>(null);
+  const [on, setOn] = useState<boolean>();
+  useEffect(() => {
+    const io = new IntersectionObserver(([e]) => setOn(e.isIntersecting), { threshold });
+    if (ref.current) io.observe(ref.current);
+    return () => io.disconnect();
+  }, [threshold]);
+  return [ref, on] as const;
+}
+
+/** Walks 0, 1, 2 … up to `last` while `on`, one step every `ms`; -1 when off. Jumps straight to the end under reduced motion. */
+function useSteps(on: boolean | undefined, last: number, ms = 520) {
+  const still = useReducedMotion();
+  const [step, setStep] = useState(-1);
+  useEffect(() => {
+    if (!on) { setStep(-1); return; }
+    if (still) { setStep(last); return; }
+    let i = 0;
+    setStep(0);
+    const id = setInterval(() => { i += 1; setStep(i); if (i >= last) clearInterval(id); }, ms);
+    return () => clearInterval(id);
+  }, [on, last, ms, still]);
+  return step;
+}
+
+/** Sets --mx/--my on the card under the mouse, for the soft spotlight that follows the cursor. */
+function spotlight(e: PointerEvent<HTMLElement>, selector: string) {
+  const card = e.pointerType === 'mouse' ? (e.target as HTMLElement).closest<HTMLElement>(selector) : null;
+  if (!card) return;
+  const r = card.getBoundingClientRect();
+  card.style.setProperty('--mx', `${e.clientX - r.left}px`);
+  card.style.setProperty('--my', `${e.clientY - r.top}px`);
+}
+
+/** A heading whose words rise in one after another as it scrolls into view. */
+function Words({ text }: { text: string }) {
+  return <>{text.split(' ').map((w, i) => <Fragment key={i}>{i > 0 && ' '}<span className="word" style={{ '--i': i } as React.CSSProperties}>{w}</span></Fragment>)}</>;
 }
 
 export default function Landing() {
@@ -135,20 +176,13 @@ const loop = [
 
 function Loop() {
   const { t } = useLanguage();
-  function light(e: PointerEvent<HTMLOListElement>) {
-    const card = e.pointerType === 'mouse' ? (e.target as HTMLElement).closest<HTMLElement>('.loop__card') : null;
-    if (!card) return;
-    const r = card.getBoundingClientRect();
-    card.style.setProperty('--mx', `${e.clientX - r.left}px`);
-    card.style.setProperty('--my', `${e.clientY - r.top}px`);
-  }
   return (
     <section id="loop" className="container band" aria-labelledby="loop-title">
       <div className="section-head reveal">
-        <h2 id="loop-title">{t("One loop, four moves.")}</h2>
+        <h2 id="loop-title" className="words"><Words text={t("One loop, four moves.")} /></h2>
         <p className="lead">{t("Shop owners and shoppers, one system.")}</p>
       </div>
-      <ol className="loop m-0 list-none p-0" onPointerMove={light}>
+      <ol className="loop m-0 list-none p-0" onPointerMove={e => spotlight(e, '.loop__card')}>
         {loop.map((s, i) => (
           <li key={s.word} className={`loop__card ${s.tone}`}>
             <span className="loop__n" aria-hidden="true">0{i + 1}</span>
@@ -174,12 +208,12 @@ function Scenario() {
     <section id="scenario" className="band band--paper" aria-labelledby="scenario-title">
       <div className="container scenario">
         <div className="reveal">
-          <h2 id="scenario-title" className="h-section">{t("Sixty cans, ten days.")}</h2>
+          <h2 id="scenario-title" className="h-section words"><Words text={t("Sixty cans, ten days.")} /></h2>
           <p className="lead mt-6">{t("100 cans cost ৳80 and sell at ৳120. Only 40 sell before they expire.")}</p>
           <p className="mt-4 text-[var(--color-ink-2)]">{t("ShodAI sends 30 to Shapla Store at ৳90 and marks the rest down.")}</p>
           <p className="note mt-6">{t("Excludes logistics and fees.")}</p>
         </div>
-        <div ref={card} className="card reveal grid gap-6 p-8 shadow-[var(--shadow-card)]">
+        <div ref={card} className="card scroll-pop grid gap-6 p-8 shadow-[var(--shadow-card)]">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <label className="field" htmlFor="markdown">{t("Markdown on the last 30 cans")}</label>
             <span className="tag tone-leaf">SDG target 12.3</span>
@@ -221,24 +255,27 @@ const cheapest = quotes[quotes.length - 1];
 
 function Sides() {
   const { t } = useLanguage();
-  const [prices, seen] = useSeen<HTMLUListElement>();
+  const [prices, pricesOn] = useInView<HTMLUListElement>();
+  const [rows, rowsOn] = useInView<HTMLUListElement>();
+  const best = quotes.indexOf(cheapest);
+  const step = useSteps(pricesOn, best);
   return (
     <section id="sides" className="container band" aria-labelledby="sides-title">
-      <h2 id="sides-title" className="h-section reveal mb-12">{t("Two doors, one shop.")}</h2>
-      <div className="sides">
-        <div className="side-card on-night reveal">
+      <h2 id="sides-title" className="h-section words mb-12"><Words text={t("Two doors, one shop.")} /></h2>
+      <div className="sides" onPointerMove={e => spotlight(e, '.side-card')}>
+        <div className="side-card on-night scroll-pop">
           <h3>{t("For shop owners")}</h3>
           <p className="side-card__lead">{shops[0].name}, this morning.</p>
-          <ul className="side-card__rows">{morning.map(m => <li key={m.act}><span>{m.what}</span><b className="side-card__act">{m.act}</b></li>)}</ul>
+          <ul ref={rows} className="side-card__rows" data-on={rowsOn === undefined ? undefined : String(rowsOn)}>{morning.map(m => <li key={m.act}><span>{m.what}</span><b className="side-card__act">{m.act}</b></li>)}</ul>
           <Link className="btn btn--primary btn--lg" href="/signin#create-retailer">{t("Open a shop account")}</Link>
         </div>
-        <div className="side-card side-card--leaf reveal">
+        <div className="side-card side-card--leaf scroll-pop">
           <h3>{t("For shoppers")}</h3>
           <p className="side-card__lead">Rice, eggs, onions and 2 milk, at four shops nearby.</p>
-          <ul ref={prices} className="side-card__prices" data-on={seen || undefined} style={{ '--best': quotes.indexOf(cheapest), '--rows': quotes.length } as React.CSSProperties}>{quotes.map(q => (
-            <li key={q.shopId} data-best={q === cheapest || undefined}>
+          <ul ref={prices} className="side-card__prices" data-on={step >= 0 || undefined} style={{ '--step': Math.max(step, 0), '--rows': quotes.length } as React.CSSProperties}>{quotes.map((q, i) => (
+            <li key={q.shopId} data-at={i === step || undefined} data-landed={(i === best && step === best) || undefined}>
               <span>{shops.find(s => s.id === q.shopId)!.name}{q === cheapest && ', cheapest'}</span>
-              <b><CountUp value={seen ? q.total : 0} format={money} /></b>
+              <b><CountUp value={pricesOn ? q.total : 0} format={money} /></b>
             </li>
           ))}</ul>
           <Link className="btn btn--night btn--lg" href="/signin#create-customer">{t("Start shopping")}</Link>
@@ -259,15 +296,15 @@ function Purpose() {
   return (
     <section className="band band--paper" aria-labelledby="purpose-title">
       <div className="container">
-        <div className="section-head reveal">
-          <h2 id="purpose-title">{t("Why we built ShodAI.")}</h2>
-          <p>{t("Good food should reach a neighbour before it goes to waste.")}</p>
+        <div className="section-head section-head--stack reveal">
+          <h2 id="purpose-title" className="words"><Words text={t("Why we built ShodAI.")} /></h2>
+          <p className="mission">{t("Good food should reach a neighbour before it goes to waste.")}</p>
         </div>
         <ul className="stack-row m-0 list-none p-0">
           {benefits.map(([name, text], i) => {
             const photo = purposePhotos[i];
             return (
-              <li key={name} className="reveal">
+              <li key={name} className="scroll-pop" style={{ '--i': i } as React.CSSProperties}>
                 <article className="purpose-card">
                   <figure className="purpose-card__media">
                     <img src={photo.src} alt={photo.place} loading="lazy" style={photo.position ? { objectPosition: photo.position } : undefined} />
@@ -325,7 +362,6 @@ function Footer() {
             <li><a href="#purpose-title">About us</a></li>
             <li><a href="#">Careers</a></li>
             <li><a href="#">Press</a></li>
-            <li><a href="https://github.com/TarinRifa/ShodAI">GitHub</a></li>
           </ul>
         </div>
         <div>
@@ -339,19 +375,21 @@ function Footer() {
         </div>
         <div>
           <p className="font-semibold">Contact</p>
-          {/* PLACEHOLDER: replace with the real email, phone and office address. */}
           <ul className="footer-contact">
-            <li><Mail size={16} aria-hidden="true" /><a href="mailto:hello@shodai.example">hello@shodai.example</a></li>
-            <li><Phone size={16} aria-hidden="true" /><span>+880 1XXX-XXXXXX</span></li>
-            <li><MapPin size={16} aria-hidden="true" /><span>House XX, Road XX, Gulshan, Dhaka 1212, Bangladesh</span></li>
+            <li><Mail size={16} aria-hidden="true" /><a href="mailto:shodai.team@gmail.com">shodai.team@gmail.com</a></li>
+            <li><Phone size={16} aria-hidden="true" /><a href="tel:+8801991000166">+880 1991-000166</a></li>
+            <li><MapPin size={16} aria-hidden="true" /><span>House 14, Road 6, Block C, Niketon, Gulshan 1, Dhaka 1212, Bangladesh</span></li>
           </ul>
         </div>
       </div>
       <div className="footer-bottom">
         <p>© 2026 ShodAI. All rights reserved.</p>
-        <p>Made in Dhaka for Aethermind 2026, FMCG and Retail. Built with AI coding tools; see the README.</p>
+        {/* The CC BY and CC BY-SA photo licences require this credit; it stays one click away. */}
+        <details className="footer-credits">
+          <summary>Photo credits</summary>
+          <p className="note mt-2">Photographs from Wikimedia Commons: {[...shopPhotos, ...purposePhotos].map((p, i) => <span key={p.src}>{i > 0 && ', '}<a className="underline" href={p.page}>{p.author}</a> (<a className="underline" href={p.licenceUrl}>{p.licence}</a>)</span>)}. Resized, some cropped, for the web.</p>
+        </details>
       </div>
-      <p className="note mt-6">Photographs from Wikimedia Commons: {[...shopPhotos, ...purposePhotos].map((p, i) => <span key={p.src}>{i > 0 && ', '}<a className="underline" href={p.page}>{p.author}</a> (<a className="underline" href={p.licenceUrl}>{p.licence}</a>)</span>)}. Resized, some cropped, for the web.</p>
     </footer>
   );
 }

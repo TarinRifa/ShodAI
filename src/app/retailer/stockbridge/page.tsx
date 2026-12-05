@@ -3,8 +3,8 @@
 import { useLanguage } from '@/components/language';
 
 import { useState } from 'react';
-import { Check } from 'lucide-react';
-import { Dialog, Empty, PageHead, Tile } from '@/components/ui';
+import { Check, X } from 'lucide-react';
+import { Dialog, Empty, PageHead, ReturnNote, Tile } from '@/components/ui';
 import { atRisk, money, transferPrice } from '@/lib/logic';
 import { nearbyRequests, shops } from '@/lib/mock-data';
 import { useDemo } from '@/lib/store';
@@ -31,7 +31,7 @@ export default function StockBridge() {
         <button type="button" className="chip" aria-pressed={view === 'mine'} onClick={() => setView('mine')}>{t("My requests ·")} {requests.length}</button>
       </div>
       {view === 'nearby' ? <section aria-label={t("Nearby requests")}>
-        <div className="grid gap-3">
+        <div className="stagger grid gap-3">
               {nearbyRequests.map(r => {
                 const shop = shops.find(s => s.id === r.shopId)!;
                 const p = products.find(x => x.id === r.productId)!;
@@ -41,7 +41,8 @@ export default function StockBridge() {
                   return { batch, spare: Math.max(0, atRisk(batch) - reserved) };
                 }).find(item => item.spare > 0);
                 const spare = available?.spare ?? 0;
-                const quantity = Math.min(spare, r.quantity);
+                const declined = r.status === 'declined';
+                const short = !declined && !accepted && spare < r.quantity;
                 return (
                   <details key={r.id} className="card group overflow-hidden">
                     <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 px-5 py-4">
@@ -51,6 +52,8 @@ export default function StockBridge() {
                       </span></span>
                       <span className="flex items-center gap-3">
                         {accepted && <span className="tag tone-leaf">{t("Accepted by you")}</span>}
+                        {declined && <span className="tag"><X size={12} aria-hidden="true" />{language === 'bn' ? 'প্রত্যাখ্যাত' : 'Declined'}</span>}
+                        {short && <span className="tag tone-accent">{language === 'bn' ? 'যথেষ্ট মজুত নেই' : 'Not enough stock'}</span>}
                         <span className="btn"><span className="group-open:hidden">{t("Open request")}</span><span className="hidden group-open:inline">{t("Close details")}</span></span>
                       </span>
                     </summary>
@@ -59,7 +62,10 @@ export default function StockBridge() {
                         <div><dt className="muted">{t("Your spare stock")}</dt><dd className="font-semibold">{spare} {t("units")}</dd></div>
                         <div><dt className="muted">{t("Transfer price per unit")}</dt><dd className="font-semibold">{accepted ? money(accepted.unitPrice) : available ? money(transferPrice(available.batch)) : '—'}</dd></div>
                       </dl>
-                      {accepted ? (
+                      {available && <div className="-mt-2 mb-4"><ReturnNote batch={available.batch} /></div>}
+                      {declined ? (
+                        <p className="note">{language === 'bn' ? 'আপনি এই অনুরোধ ফিরিয়ে দিয়েছেন।' : 'You declined this request.'}</p>
+                      ) : accepted ? (
                         <div className="grid justify-items-start gap-1">
                           <span className="tag tone-leaf"><Check size={14} aria-hidden="true" />{t("Accepted by you")}</span>
                           <p className="note">{language === 'bn' ? `${r.quantity}টির মধ্যে ${accepted.quantity}টি রাখা হয়েছে। হস্তান্তরের খসড়া সেভ আছে।` : `${accepted.quantity} of ${r.quantity} units reserved · Transfer draft`}</p>
@@ -68,11 +74,13 @@ export default function StockBridge() {
                         </div>
                       ) : (
                         <div className="grid justify-items-start gap-1">
-                          {available ? <button type="button" className="btn btn--dark" onClick={() => {
+                          <button type="button" className="btn btn--dark" disabled={short} onClick={() => {
+                            if (!available) return;
                             const { batch } = available;
-                            const saved = saveTransfer({ id: `${batch.id}:${r.id}`, batchId: batch.id, shopId: shop.id, productName: p.name, quantity, unitPrice: transferPrice(batch) });
-                            notify(saved ? `Accepted ${quantity} units for ${shop.name}. Transfer draft saved.` : 'Could not reserve these units. Check available stock.');
-                          }}>{language === 'bn' ? `${r.quantity}টির মধ্যে ${quantity}টি দিতে রাজি` : `Accept ${quantity} of ${r.quantity}`}</button> : <span className="note">{t("No spare stock to offer")}</span>}
+                            const saved = saveTransfer({ id: `${batch.id}:${r.id}`, batchId: batch.id, shopId: shop.id, productName: p.name, quantity: r.quantity, unitPrice: transferPrice(batch) });
+                            notify(saved ? `Accepted ${r.quantity} units for ${shop.name}. Transfer draft saved.` : 'Could not reserve these units. Check available stock.');
+                          }}>{language === 'bn' ? `${r.quantity}টি দিতে রাজি` : `Accept all ${r.quantity}`}</button>
+                          {short && <p className="note">{language === 'bn' ? `বাড়তি আছে ${spare}টি, চাওয়া হয়েছে ${r.quantity}টি। তাই গ্রহণ করা যাচ্ছে না।` : `You have ${spare} spare and they asked for ${r.quantity}, so this cannot be accepted.`}</p>}
                         </div>
                       )}
                     </div>
@@ -90,16 +98,33 @@ export default function StockBridge() {
             <button type="button" className="btn" onClick={() => setOpen(true)}>{t("Request stock")}</button>
           </Empty>
         ) : (
-          <ul className="m-0 grid list-none gap-3 p-0">
-            {requests.map(r => (
-              <li key={r.id} className="card flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-                <div><strong>{t(r.productName)}</strong><p className="muted text-sm">{t("Quantity requested ·")} {r.quantity} ({t(r.unit)})</p></div>
-                <span className="flex items-center gap-2">
-                  <span className={`tag ${r.status === 'open' ? 'tone-leaf' : ''}`}>{r.status === 'open' ? t('Awaiting offers') : t('Cancelled')}</span>
-                  {r.status === 'open' && <button type="button" className="btn" onClick={() => notify(cancelRequest(r.id) ? 'Request cancelled.' : 'Could not cancel request.')}>{t("Cancel request")}</button>}
-                </span>
-              </li>
-            ))}
+          <ul className="stagger m-0 grid list-none gap-3 p-0">
+            {requests.map(r => {
+              const helper = shops.find(s => s.id === r.shopId)?.name;
+              const bn = language === 'bn';
+              const tag = {
+                open: { tone: 'tone-accent', text: bn ? 'অপেক্ষমাণ' : 'Pending' },
+                accepted: { tone: 'tone-leaf', text: bn ? 'গৃহীত' : 'Accepted' },
+                declined: { tone: '', text: bn ? 'প্রত্যাখ্যাত' : 'Declined' },
+                cancelled: { tone: '', text: t('Cancelled') },
+              }[r.status];
+              return (
+                <li key={r.id} className="card lift flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+                  <div>
+                    <strong>{t(r.productName)}</strong>
+                    <p className="muted text-sm">{t("Quantity requested ·")} {r.quantity} ({t(r.unit)})</p>
+                    {r.status === 'accepted' && r.acceptedQty && r.unitPrice && <p className="num mt-1 text-sm">{bn
+                      ? `${helper} দেবে ${r.acceptedQty}টি, প্রতিটি ${money(r.unitPrice)}। ${helper}-কে দিতে হবে ${money(r.acceptedQty * r.unitPrice)}।`
+                      : `${helper} is sending ${r.acceptedQty} of ${r.quantity} at ${money(r.unitPrice)} each. You pay ${helper} ${money(r.acceptedQty * r.unitPrice)}.`}</p>}
+                    {r.status === 'declined' && helper && <p className="mt-1 text-sm">{bn ? `${helper} অনুরোধটি ফিরিয়ে দিয়েছে।` : `${helper} turned this request down.`}</p>}
+                  </div>
+                  <span className="flex items-center gap-2">
+                    <span className={`tag ${tag.tone}`}>{tag.text}</span>
+                    {r.status === 'open' && <button type="button" className="btn" onClick={() => notify(cancelRequest(r.id) ? 'Request cancelled.' : 'Could not cancel request.')}>{t("Cancel request")}</button>}
+                  </span>
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>}

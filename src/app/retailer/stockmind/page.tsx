@@ -7,11 +7,10 @@ import Link from 'next/link';
 import { Check } from 'lucide-react';
 import { Bars } from '@/components/bars';
 import { PageHead } from '@/components/ui';
-import { money } from '@/lib/logic';
+import { money, reorderPlan } from '@/lib/logic';
 import { planning } from '@/lib/mock-data';
 import { useDemo } from '@/lib/store';
 
-const COVER_DAYS = 7; // order enough for a week after the delivery arrives
 const dayLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 export default function StockMind() {
@@ -22,10 +21,8 @@ export default function StockMind() {
 
   const plan = (productId: string) => {
     const pl = planning.find(p => p.productId === productId)!;
-    const horizon = pl.leadTimeDays + COVER_DAYS;
-    const demand = pl.forecast.slice(0, horizon).reduce((a, b) => a + b, 0);
     const stock = stockOf(productId);
-    return { pl, horizon, demand, stock, order: Math.max(0, demand + pl.safetyStock - stock) };
+    return { pl, stock, ...reorderPlan(pl, stock) };
   };
   const cur = plan(pid);
   const p = products.find(x => x.id === pid)!;
@@ -58,7 +55,7 @@ export default function StockMind() {
           <p className="-mt-2 font-semibold">{language === 'bn' ? `${t(p.unit)} ${t(p.name)}, আনুমানিক` : `${p.unit}s of ${p.name}, about`} {money(cur.order * cost)} {t("at cost")}</p>
           <hr className="rule" />
           <dl className="num grid grid-cols-[minmax(0,1fr)_auto] gap-y-2 text-sm">
-            <dt>{language === 'bn' ? `সরবরাহের সময় ও বাড়তি ${COVER_DAYS} দিন মিলিয়ে চাহিদা (মোট ${cur.horizon} দিন)` : `Demand over lead time + ${COVER_DAYS} days (${cur.horizon} days)`}</dt><dd className="m-0 text-right font-semibold">{cur.demand}</dd>
+            <dt>{language === 'bn' ? `সরবরাহের সময় ও বাড়তি ${(cur.horizon - cur.pl.leadTimeDays)} দিন মিলিয়ে চাহিদা (মোট ${cur.horizon} দিন)` : `Demand over lead time + ${(cur.horizon - cur.pl.leadTimeDays)} days (${cur.horizon} days)`}</dt><dd className="m-0 text-right font-semibold">{cur.demand}</dd>
             <dt>{t("Safety stock")}</dt><dd className="m-0 text-right font-semibold">+ {cur.pl.safetyStock}</dd>
             <dt>{t("Already in stock")}</dt><dd className="m-0 text-right font-semibold">− {cur.stock}</dd>
             <dt className="font-semibold">{t("Order")}</dt><dd className="m-0 text-right font-semibold">= {cur.order}</dd>
@@ -118,7 +115,7 @@ export default function StockMind() {
             })}</tbody>
           </table>
         </div>
-        <p className="note mt-3">{t("Forecasts use sample data. Suggested orders update when stock changes.")}</p>
+        <p className="note mt-3">{t("Suggested orders update when stock changes.")}</p>
       </section>
     </>
   );
