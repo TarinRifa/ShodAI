@@ -6,7 +6,7 @@
 
 ## Project overview
 
-ShodAI helps neighbourhood grocers in Bangladesh manage expiry and surplus stock, and helps shoppers find more affordable groceries nearby. Shop owners record stock by batch and review demand forecasts and expiry risks. They can offer surplus to another shop through **StockBridge**, publish a discount through **FreshDeal**, or review supplier return terms. Shoppers can compare basket prices, find nearby shops and reserve deals. Shoppers can also order home delivery: the shop owner assigns a free rider, and the shopper, the shop and any shop waiting on a StockBridge transfer can follow the rider live. The interface works in English and Bangla.
+ShodAI helps neighbourhood grocers in Bangladesh manage expiry and surplus stock, and helps shoppers find more affordable groceries nearby. Shop owners record stock by batch, record sales and review demand forecasts (sample data in this prototype) and expiry risks. They can offer surplus to another shop through **StockBridge**, publish a discount through **FreshDeal**, or return stock to a supplier. Return suggestions come only from the return terms the owner has entered for each supplier in the **Knowledge hub**, so ShodAI never assumes a supplier policy. **Smart Baki** keeps the shop's customer credit book: baki can be added when recording a sale, each customer has a history, and a Bangla reminder can be previewed. **ShodAI 360**, the built-in assistant, answers questions about the shop or the shopper's groceries in English or Bangla and politely declines unrelated questions. Shoppers can compare basket prices, find nearby shops, reserve deals and get a checklist for whether a pack looks genuine. Shoppers can also order home delivery: the shop owner assigns a free rider, and the shopper, the shop and any shop waiting on a StockBridge transfer can follow the rider live. The interface works in English and Bangla.
 
 ## Tech stack
 
@@ -14,7 +14,7 @@ ShodAI helps neighbourhood grocers in Bangladesh manage expiry and surplus stock
 |---|---|---|
 | Frontend | Next.js 16 App Router with static export, React 19, TypeScript, Tailwind CSS 4, Lucide React | Next.js frontend on Vercel |
 | Backend and data | Browser state, sample data, `localStorage` and `sessionStorage` | Python FastAPI modular monolith with REST/JSON, Supabase PostgreSQL, Auth and Storage. Supabase Realtime and HTTP streaming/SSE where needed. |
-| AI assistant and Knowledge Hub | Scripted Bangla/English assistant, sample document excerpts and a manual supplier-terms form | Gemini Flash with function calling. **Agentic RAG** for supplier and storage documents using Gemini Embedding and pgvector, followed by hybrid retrieval with PostgreSQL full-text search and Reciprocal Rank Fusion. Answers cite the source document and page. |
+| AI assistant and Knowledge Hub | ShodAI 360, a scripted Bangla/English assistant that answers from the prototype's data, plus supplier terms entered by the shop owner | Gemini Flash with function calling. **Agentic RAG** for supplier and storage documents using Gemini Embedding and pgvector, followed by hybrid retrieval with PostgreSQL full-text search and Reciprocal Rank Fusion. Answers cite the source document and page. |
 | Forecasting and matching | Sample forecasts and browser-side rescue and basket calculations | Python with Pandas, NumPy and scikit-learn. Evaluate XGBoost against a moving-average baseline. Use OR-Tools if the matching constraints warrant it. |
 | Deployment | Static frontend | One GitHub repository with separately deployed frontend and backend. Vercel for the frontend, Railway for FastAPI, and managed Supabase. |
 
@@ -31,8 +31,8 @@ Then open [http://localhost:3000](http://localhost:3000). On either site, go to 
 
 | Role | Demo email | What to try |
 |---|---|---|
-| Shop owner | `nabil@shodai.local` | Open **Inventory** to see stock by batch, **Retail Rescue** to review an expiry-risk plan, and **FreshDeal** to publish a sample discount. In **Orders**, assign a free rider to a delivery order and follow them on the map. |
-| Shopper | `sadia@shodai.local` | Compare a basket, check **Nearby**, or find the published discount under **Rescue deals**. At checkout, choose home delivery, drop a pin for the address and pick a payment option. Track the rider under **My orders**, where the 4-digit handover code is shown. |
+| Shop owner | `nabil@shodai.local` | Open **Inventory** to see stock by batch and record a sale, **Retail Rescue** to review an expiry-risk plan, and **FreshDeal** to publish a sample discount. Add a supplier's return terms in **Knowledge hub** and see Retail Rescue follow them. Record a sale on baki and open the customer in **Smart Baki**. In **Orders**, assign a free rider to a delivery order and follow them on the map. Ask **ShodAI 360** what to restock. |
+| Shopper | `sadia@shodai.local` | Compare a basket, check **Nearby**, find the published discount under **Rescue deals**, or check a pack under **Authenticity**. At checkout, choose home delivery, drop a pin for the address and pick a payment option. Track the rider under **My orders**, where the 4-digit handover code is shown. |
 | Rider | `rafiq@shodai.local` | Go online, accept a pickup request, mark the order collected, then finish the delivery with the receiver's 4-digit code. |
 
 The shared demo password is `ShodAIDemo!`. The inventory demo uses **5 December 2026** as its reference date.
