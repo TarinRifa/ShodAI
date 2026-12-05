@@ -93,6 +93,8 @@
   .tile__pack { position: relative; font-weight: 500; font-size: var(--text-xs); opacity: 0.8; }
   .tile--sm { aspect-ratio: 1; width: 44px; padding: var(--space-2xs); border-radius: var(--radius-sm); align-content: center; text-align: center; }
   .tile--sm .tile__bn { font-size: 0.8rem; }
+  .tile__ai { position: absolute; top: var(--space-2xs); left: var(--space-2xs); padding: 1px 6px; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--color-night) 82%, transparent); color: var(--color-on-night); font-size: 0.7rem; font-weight: 600; line-height: 1.4; }
+  .tile--sm .tile__ai { top: 2px; left: 2px; padding: 0 3px; font-size: 0.55rem; }
 
   /* the signature: a markdown sticker pressed onto a batch */
   .markdown { position: absolute; z-index: 2; display: grid; place-items: center; align-content: center; width: 80px; height: 80px; border-radius: 50%; border: 3px solid var(--color-white); background: radial-gradient(circle at 35% 30%, var(--color-glow), var(--color-accent) 62%); color: var(--color-accent-ink); box-shadow: var(--shadow-lift); font-family: var(--font-display); font-size: 1.6rem; line-height: 0.9; text-align: center; rotate: -8deg; }

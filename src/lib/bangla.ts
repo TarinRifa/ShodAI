@@ -482,6 +482,8 @@ export const bangla: Record<string, string> = {
   "Acceptance undone. Your reserved units are available again.": "অনুরোধ গ্রহণের সিদ্ধান্ত ফিরিয়ে নেওয়া হয়েছে। পণ্যগুলো আবার মজুতে আছে।",
   "Check the batch details and try again.": "ব্যাচের তথ্য দেখে আবার চেষ্টা করুন।",
   "Selected product photo": "বেছে নেওয়া পণ্যের ছবি",
+  "AI image": "এআই ছবি",
+  "AI": "এআই",
   "Enter a whole quantity of 1 or more.": "পরিমাণ অন্তত ১ হতে হবে। পূর্ণ সংখ্যা লিখুন।",
   "Spices & sauces": "মসলা ও সস",
   "Meat & fish": "মাছ-মাংস",

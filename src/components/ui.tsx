@@ -101,13 +101,16 @@ const picturedProducts = new Set([
 ]);
 
 export function Tile({ product, small, fill, children }: { product: Product; small?: boolean; fill?: string; children?: React.ReactNode }) {
+  const { t } = useLanguage();
   const label = product.nameBn || product.name.slice(0, 2).toUpperCase();
-  const photo = product.photo ?? (picturedProducts.has(product.id) ? `/photos/products/${product.id}.webp` : undefined);
+  const aiPhoto = !product.photo && picturedProducts.has(product.id);
+  const photo = product.photo ?? (aiPhoto ? `/photos/products/${product.id}.webp` : undefined);
   return (
     <div className={`tile ${small ? "tile--sm" : ""} ${fill ?? tone[product.category]}`} aria-hidden="true">
       {photo ? <>
         <Image src={photo} alt="" fill sizes={small ? '44px' : '310px'} className="object-contain bg-[#f3eade]" />
         {!small && <span className="relative w-fit rounded bg-white/95 px-2 py-1 text-xs font-semibold text-black">{label} · {product.pack}</span>}
+        {aiPhoto && <span className="tile__ai">{t(small ? "AI" : "AI image")}</span>}
       </> : <>
         <span className="tile__bn" lang={product.nameBn ? 'bn' : 'en'}>{label}</span>
         {!small && <span className="tile__pack">{product.pack}</span>}
