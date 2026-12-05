@@ -2,14 +2,62 @@
 // They are the contract the FastAPI backend is planned to return after Dec 11;
 // today every value comes from src/lib/mock-data.ts. Money is whole BDT.
 
-export type Role = 'retailer' | 'customer';
+export type Role = 'retailer' | 'customer' | 'rider';
 export const shopTypes = ['Grocery', 'Pharmacy', 'Super shop', 'General store'] as const;
 export type ShopType = (typeof shopTypes)[number];
 /** What a shop owner registers about their shop; the backend's `shops` row. */
 export type Coordinates = { lat: number; lng: number };
 export type ShopProfile = { name: string; type: ShopType; area: string; address: string; hours: string; licence: string; location?: Coordinates };
 /** `from` is the sample account's email when a sample account moved to a new email, so it is still the same account. */
-export type Account = { name: string; email: string; role: Role; phone?: string; area?: string; shop?: ShopProfile; from?: string };
+export type Account = { name: string; email: string; role: Role; phone?: string; area?: string; shop?: ShopProfile; rider?: RiderProfile; from?: string };
+
+export const vehicleTypes = ['Bicycle', 'Motorbike', 'Electric scooter', 'Rickshaw van'] as const;
+export type VehicleType = (typeof vehicleTypes)[number];
+/** What a rider registers: national ID and the vehicle they deliver on. */
+export type RiderProfile = { nid: string; vehicle: VehicleType; plate?: string };
+
+/** A point on the sample neighbourhood map (0–100 on both axes). */
+export type MapPoint = { x: number; y: number };
+/** A rider other people see when assigning or tracking. `id` is the rider's account email. */
+export type Rider = { id: string; name: string; phone: string; vehicle: VehicleType; plate?: string; rating: number; trips: number; base: MapPoint };
+/** One end of a delivery. */
+export type Stop = MapPoint & { name: string; address: string; phone?: string };
+/**
+ * A delivery job, shared by the shop, the rider and whoever is waiting for it.
+ * new: waiting for the shop to assign a rider · assigned: rider asked, not yet accepted ·
+ * heading: rider accepted and is riding to the shop · picked: collected, on the way · delivered.
+ */
+export type DeliveryStatus = 'new' | 'assigned' | 'heading' | 'picked' | 'delivered' | 'cancelled';
+export type Delivery = {
+  id: string;
+  code: string;
+  kind: 'order' | 'transfer';
+  /** The shop that sends the goods and assigns the rider. */
+  shopId: string;
+  from: Stop;
+  to: Stop;
+  items: { name: string; qty: number }[];
+  amount: number;
+  fee: number;
+  payment: string;
+  /** Cash the rider collects at the door; 0 when paid already. */
+  collect: number;
+  customerEmail?: string;
+  /** For a StockBridge transfer: the request it fills and the shop that asked. */
+  requestId?: string;
+  requesterShopId?: string;
+  coldChain?: boolean;
+  riderId?: string;
+  riderStart?: MapPoint;
+  declinedBy: string[];
+  status: DeliveryStatus;
+  otp: string;
+  createdAt: number;
+  assignedAt?: number;
+  acceptedAt?: number;
+  pickedAt?: number;
+  deliveredAt?: number;
+};
 
 export const categories = [
   'Staples', 'Spices & sauces', 'Meat & fish', 'Dairy & eggs', 'Bakery & snacks', 'Frozen', 'Vegetables', 'Fruit', 'Drinks',

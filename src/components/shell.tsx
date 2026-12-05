@@ -1,16 +1,20 @@
 'use client';
 
-import { LanguageSwitch, useLanguage } from '@/components/language';
+import { BrandName, LanguageSwitch, useLanguage } from '@/components/language';
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { BookOpen, ChartColumn, CircleHelp, Gauge, HandCoins, LogOut, Menu, Minus, Package, Plus, ShieldCheck, ShoppingBasket, Sparkles, Store, Tag, Trash2, Truck, LifeBuoy, Search, MapPin, Scale } from 'lucide-react';
+import { Banknote, Bike, BookOpen, Lock, Snowflake, ChartColumn, CircleHelp, Gauge, HandCoins, LogOut, Menu, Minus, Package, Plus, ShieldCheck, ShoppingBasket, Sparkles, Store, Tag, Trash2, Truck, LifeBuoy, Search, MapPin, Scale } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Copilot } from './copilot';
 import { Dialog, initials, Tile, Toast } from './ui';
 import { atRisk, money } from '@/lib/logic';
-import { shopPrices, shops } from '@/lib/mock-data';
+import { deliveryFee, homeStop, legKm, otp, shopStop, streetNear } from '@/lib/delivery';
+import { AddressPicker } from './delivery';
+import { BkashMark, MastercardMark, NagadMark, VisaMark } from './pay-logos';
+import type { MapPoint } from '@/lib/types';
+import { OWN_SHOP_ID, SHOPPER_HOME, shopPrices } from '@/lib/mock-data';
 import { useDemo } from '@/lib/store';
 import type { Role } from '@/lib/types';
 
@@ -22,7 +26,7 @@ function useGate(role: Role) {
   useEffect(() => {
     if (!ready) return;
     if (!account) router.replace('/signin');
-    else if (account.role !== role) router.replace(account.role === 'retailer' ? '/retailer' : '/shop');
+    else if (account.role !== role) router.replace(account.role === 'retailer' ? '/retailer' : account.role === 'rider' ? '/rider' : '/shop');
   }, [ready, account, role, router]);
   return ok;
 }
@@ -31,6 +35,7 @@ type NavItem = { href: string; label: string; icon: LucideIcon; group: string };
 const retailerNav: NavItem[] = [
   { href: '/retailer', label: 'Today', icon: Gauge, group: 'Shop' },
   { href: '/retailer/inventory', label: 'Inventory', icon: Package, group: 'Shop' },
+  { href: '/retailer/orders', label: 'Orders', icon: Bike, group: 'Shop' },
   { href: '/retailer/sales', label: 'Sales', icon: ChartColumn, group: 'Shop' },
   { href: '/retailer/stockmind', label: 'StockMind', icon: Sparkles, group: 'Rescue engine' },
   { href: '/retailer/rescue', label: 'Retail Rescue', icon: LifeBuoy, group: 'Rescue engine' },
@@ -65,19 +70,20 @@ function HelpDialog({ open, onClose, role }: { open: boolean; onClose: () => voi
 export function RetailerShell({ children }: { children: React.ReactNode }) {
   const { t } = useLanguage();
   const ok = useGate('retailer');
-  const { account, signOut, batches } = useDemo();
+  const { account, signOut, batches, deliveries } = useDemo();
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const [help, setHelp] = useState(false);
   useEffect(() => setOpen(false), [path]);
   if (!ok || !account) return null;
   const riskCount = batches.filter(b => atRisk(b) > 0).length;
+  const newOrders = deliveries.filter(d => d.shopId === OWN_SHOP_ID && d.status === 'new').length;
 
   return (
     <div className="shell">
       <a className="skip" href="#main">{t("Skip to content")}</a>
       <aside className="sidebar" data-open={open} aria-label="Workspace">
-        <Link href="/retailer" className="brand mb-2 px-2" aria-label="ShodAI workspace home"><span className="brand__mark" aria-hidden="true" />ShodAI</Link>
+        <Link href="/retailer" className="brand mb-2 px-2" aria-label="ShodAI workspace home"><span className="brand__mark" aria-hidden="true" /><BrandName /></Link>
         <nav className="grid gap-1" aria-label="Workspace sections">
           {retailerNav.map((n, i) => (
             <div key={n.href} className="contents">
@@ -85,6 +91,7 @@ export function RetailerShell({ children }: { children: React.ReactNode }) {
               <Link className="side-link" href={n.href} aria-current={path === n.href ? 'page' : undefined}>
                 <n.icon size={18} aria-hidden="true" /> {t(n.label)}
                 {n.href === '/retailer/rescue' && riskCount > 0 && <span className="count" aria-label={`${riskCount} batches at risk`}>{riskCount}</span>}
+                {n.href === '/retailer/orders' && newOrders > 0 && <span className="count" aria-label={`${newOrders} orders need a rider`}>{newOrders}</span>}
               </Link>
             </div>
           ))}
@@ -116,31 +123,58 @@ export function RetailerShell({ children }: { children: React.ReactNode }) {
   );
 }
 
+export function RiderShell({ children }: { children: React.ReactNode }) {
+  const { t } = useLanguage();
+  const ok = useGate('rider');
+  const { account, signOut, riderId, riderState } = useDemo();
+  const path = usePathname();
+  if (!ok || !account || !riderId) return null;
+  const state = riderState(riderId);
+  return (
+    <div className="shell">
+      <a className="skip" href="#main">{t("Skip to content")}</a>
+      <header className="topbar py-2">
+        <Link href="/rider" className="brand mr-2" aria-label="ShodAI rider home"><span className="brand__mark" aria-hidden="true" /><BrandName className="max-sm:hidden" /></Link>
+        <span className="tag tone-dark max-sm:hidden"><Bike size={13} aria-hidden="true" />{t("Rider")}</span>
+        <span className="spacer" />
+        <span className="rider-state" data-state={state}>{t({ available: 'Online', requested: 'New request', busy: 'On a delivery', offline: 'Offline' }[state])}</span>
+        <LanguageSwitch />
+        <span className="avatar" aria-label={account.name} title={account.name}>{initials(account.name)}</span>
+        <button type="button" className="icon-btn" aria-label={`Sign out ${account.name}`} onClick={signOut}><LogOut size={20} /></button>
+      </header>
+      <main id="main" className="page" key={path}>{children}</main>
+      <Toast />
+    </div>
+  );
+}
+
 const shopNav = [
   { href: '/shop', label: 'Discover', icon: Search },
   { href: '/shop/compare', label: 'Compare', icon: Scale },
   { href: '/shop/deals', label: 'Rescue deals', icon: Tag },
   { href: '/shop/nearby', label: 'Nearby', icon: MapPin },
+  { href: '/shop/orders', label: 'My orders', icon: Bike },
   { href: '/shop/authenticity', label: 'Authenticity', icon: ShieldCheck },
 ];
 
 export function ShopShell({ children }: { children: React.ReactNode }) {
   const { t } = useLanguage();
   const ok = useGate('customer');
-  const { account, signOut, cart, dealLines } = useDemo();
+  const { account, signOut, cart, dealLines, deliveries } = useDemo();
   const path = usePathname();
   const [basket, setBasket] = useState(false);
   const [help, setHelp] = useState(false);
   if (!ok || !account) return null;
   const count = Object.values(cart).reduce((a, b) => a + b, 0) + dealLines.reduce((a, l) => a + l.qty, 0);
+  const riding = deliveries.some(d => d.customerEmail === (account.from ?? account.email) && (d.status === 'heading' || d.status === 'picked'));
 
   return (
     <div className="shell">
       <a className="skip" href="#main">{t("Skip to content")}</a>
       <header className="topbar flex-wrap gap-y-0 py-2">
-        <Link href="/shop" className="brand mr-4" aria-label="ShodAI shop home"><span className="brand__mark" aria-hidden="true" /><span className="max-sm:hidden">ShodAI</span></Link>
+        <Link href="/shop" className="brand mr-4" aria-label="ShodAI shop home"><span className="brand__mark" aria-hidden="true" /><BrandName className="max-sm:hidden" /></Link>
         <nav className="tabs order-3 w-full md:order-none md:w-auto" aria-label="Shop sections">
-          {shopNav.map(n => <Link key={n.href} className="tab" href={n.href} aria-current={path === n.href ? 'page' : undefined}><n.icon size={16} aria-hidden="true" />{t(n.label)}</Link>)}
+          {shopNav.map(n => <Link key={n.href} className="tab" href={n.href} aria-current={path === n.href ? 'page' : undefined}><n.icon size={16} aria-hidden="true" />{t(n.label)}{n.href === '/shop/orders' && riding && <span className="live-dot" aria-label={t('Rider on the way')} />}</Link>)}
         </nav>
         <span className="spacer" />
           <LanguageSwitch />
@@ -160,11 +194,15 @@ export function ShopShell({ children }: { children: React.ReactNode }) {
 
 function BasketDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useLanguage();
-  const { products, cart, setQty, dealLines, removeDeal, notify } = useDemo();
+  const { account, products, cart, setQty, dealLines, removeDeal, notify, placeOrder, shops } = useDemo();
   const router = useRouter();
   const [step, setStep] = useState<'basket' | 'checkout'>('basket');
   const [pickup, setPickup] = useState('nabil');
-  const [pay, setPay] = useState('Cash on pickup');
+  const [how, setHow] = useState<'delivery' | 'pickup'>('delivery');
+  const [pay, setPay] = useState('Cash on delivery');
+  const [house, setHouse] = useState('Flat 4B, House 21');
+  const [spot, setSpot] = useState<MapPoint>(SHOPPER_HOME);
+  const [note, setNote] = useState('');
   const lines = products.filter(p => cart[p.id]);
   const price = (pid: string) => shopPrices[pid]?.[pickup] ?? null;
   const itemsTotal = lines.reduce((t, p) => t + (price(p.id) ?? 0) * cart[p.id], 0);
@@ -172,12 +210,32 @@ function BasketDialog({ open, onClose }: { open: boolean; onClose: () => void })
   const dealsTotal = dealLines.reduce((t, l) => t + l.price * l.qty, 0);
   const empty = lines.length === 0 && dealLines.length === 0;
   const close = () => { setStep('basket'); onClose(); };
+  const shopName = shops.find(s => s.id === pickup)?.name;
+  const km = legKm(shopStop(pickup), spot);
+  // Only groceries from this shop ride with the rider; rescue deals are collected at their own shops.
+  const canDeliver = lines.some(p => price(p.id) != null);
+  const delivering = how === 'delivery' && canDeliver;
+  const fee = delivering ? deliveryFee(itemsTotal, km) : 0;
+  const chilled = lines.some(p => ['Dairy & eggs', 'Meat & fish', 'Frozen'].includes(p.category));
+  const cash = delivering ? 'Cash on delivery' : 'Cash on pickup';
+  const payOptions = [cash, 'bKash', 'Nagad', 'Card'];
+  const payPicked = pay.startsWith('Cash') ? cash : pay;
 
   function place() {
+    const stocked = lines.filter(p => price(p.id) != null);
+    if (delivering && stocked.length > 0 && account) {
+      if (!house.trim()) { notify('Add your flat or house number so the rider finds the door.'); return; }
+      placeOrder({
+        shopId: pickup, from: shopStop(pickup), to: homeStop(account.name, `${house.trim()}, ${streetNear(spot)}${note.trim() ? ` (${note.trim()})` : ''}`, account.phone, spot),
+        customerEmail: account.from ?? account.email, items: stocked.map(p => ({ name: p.name, qty: cart[p.id] })),
+        amount: itemsTotal, fee, payment: payPicked, collect: payPicked.startsWith('Cash') ? itemsTotal + fee : 0, coldChain: chilled, otp: otp(),
+      });
+    }
     for (const p of lines) setQty(p.id, 0);
     for (const l of dealLines) removeDeal(l.dealId);
     close();
-    notify('Reserved for pickup. The shop has your order.');
+    if (delivering) { notify(`Order sent to ${shopName}. They are assigning a rider now.`); router.push('/shop/orders'); }
+    else notify('Reserved for pickup. The shop has your order.');
   }
 
   return (
@@ -237,15 +295,43 @@ function BasketDialog({ open, onClose }: { open: boolean; onClose: () => void })
         </>
       ) : (
         <>
-          <p>Pickup at <strong>{shops.find(s => s.id === pickup)?.name}</strong>. Groceries {money(itemsTotal)}{dealLines.length > 0 && <>, rescue deals {money(dealsTotal)} at their own shops</>}.</p>
+          <div className="fulfil" role="radiogroup" aria-label={t('How do you want it?')}>
+            <button type="button" role="radio" aria-checked={delivering} disabled={!canDeliver} onClick={() => setHow('delivery')}>
+              <Bike size={22} aria-hidden="true" /><b>{t('Home delivery')}</b><small>{!canDeliver ? t('Add groceries from this shop to get them delivered') : deliveryFee(itemsTotal, km) === 0 ? t('Free over ৳500') : `${money(deliveryFee(itemsTotal, km))} · ${km.toFixed(1)} ${t('km')}`}</small>
+            </button>
+            <button type="button" role="radio" aria-checked={!delivering} onClick={() => setHow('pickup')}>
+              <Store size={22} aria-hidden="true" /><b>{t('Pick up myself')}</b><small>{t('Free')} · {shopName}</small>
+            </button>
+          </div>
+          {delivering && <>
+            <div className="field">{t('Deliver to')}
+              <AddressPicker shop={shopStop(pickup)} value={spot} onChange={setSpot} fee={fee} km={km} />
+            </div>
+            <label className="field">{t('Flat / house')}<input className="input" value={house} maxLength={60} onChange={e => setHouse(e.target.value)} placeholder="Flat 4B, House 21" /></label>
+            <label className="field"><span>{t('Note for the rider')} <span className="opt">{t('(optional)')}</span></span><input className="input" value={note} maxLength={80} onChange={e => setNote(e.target.value)} placeholder={t('Gate code, floor, landmark')} /></label>
+            {chilled && <p className="note flex items-center gap-1"><Snowflake size={13} aria-hidden="true" />{t('Chilled items go in a cool bag and this order is delivered first.')}</p>}
+          </>}
           <fieldset className="m-0 grid gap-2 border-0 p-0">
             <legend className="mb-2 text-sm font-semibold">{t("Payment")}</legend>
-            <div className="flex flex-wrap gap-2">
-              {['Cash on pickup', 'bKash', 'Nagad'].map(m => <button key={m} type="button" className="chip" aria-pressed={pay === m} onClick={() => setPay(m)}>{m}</button>)}
+            <div className="pay-pick">
+              {payOptions.map(m => (
+                <button key={m} type="button" aria-pressed={payPicked === m} onClick={() => setPay(m)}>
+                  <span className="pay-pick__logo">{m === 'bKash' ? <BkashMark /> : m === 'Nagad' ? <NagadMark /> : m === 'Card' ? <><VisaMark /><MastercardMark /></> : <Banknote size={22} aria-hidden="true" />}</span>
+                  <small>{m === 'Card' ? t('Visa / Mastercard') : m.startsWith('Cash') ? t(m) : m}</small>
+                </button>
+              ))}
             </div>
+            {payPicked === 'Card' && <p className="note flex items-center gap-1"><Lock size={12} aria-hidden="true" />{t('You pay on the bank’s secure page. ShodAI never sees your card number.')}</p>}
+            {(payPicked === 'bKash' || payPicked === 'Nagad') && <p className="note">{t('You approve the payment in the')} {payPicked} {t('app with your PIN.')}</p>}
           </fieldset>
+          <dl className="grid gap-1 text-sm">
+            <div className="flex justify-between"><dt>{t('Groceries at')} {shopName}</dt><dd className="num m-0">{money(itemsTotal)}</dd></div>
+            {delivering && <div className="flex justify-between"><dt>{t('Delivery')}</dt><dd className="num m-0">{fee === 0 ? t('Free') : money(fee)}</dd></div>}
+            {dealLines.length > 0 && <div className="flex justify-between"><dt>{t('Rescue deals, picked up at their own shops')}</dt><dd className="num m-0">{money(dealsTotal)}</dd></div>}
+            <div className="flex justify-between text-lg"><dt className="font-semibold">{t('To pay')}</dt><dd className="num m-0 font-semibold">{money(itemsTotal + fee + dealsTotal)}</dd></div>
+          </dl>
           <div className="flex flex-wrap gap-2">
-            <button type="button" className="btn btn--primary" onClick={place}>{t("Reserve for pickup")}</button>
+            <button type="button" className="btn btn--primary" onClick={place}>{delivering ? t('Confirm order') : t("Reserve for pickup")}</button>
             <button type="button" className="btn" onClick={() => setStep('basket')}>{t("Back to basket")}</button>
           </div>
         </>

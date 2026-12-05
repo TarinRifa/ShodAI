@@ -1,6 +1,6 @@
 'use client';
 
-import { LanguageSwitch, useLanguage } from '@/components/language';
+import { BrandName, LanguageSwitch, useLanguage } from '@/components/language';
 
 import Link from 'next/link';
 import { Facebook, Instagram, Linkedin, Mail, MapPin, Phone, Youtube } from 'lucide-react';
@@ -71,7 +71,7 @@ function Words({ text }: { text: string }) {
 export default function Landing() {
   const { t } = useLanguage();
   const { account } = useDemo();
-  const home = account ? (account.role === 'retailer' ? '/retailer' : '/shop') : null;
+  const home = account ? (account.role === 'retailer' ? '/retailer' : account.role === 'rider' ? '/rider' : '/shop') : null;
   return (
     <>
       <a className="skip" href="#main">{t("Skip to content")}</a>
@@ -79,7 +79,7 @@ export default function Landing() {
         <PhotoBackdrop captions />
         <div className="container">
           <nav className="site-nav" aria-label="Site">
-            <Link href="/" className="brand" aria-label="ShodAI home"><span className="brand__mark" aria-hidden="true" />ShodAI</Link>
+            <Link href="/" className="brand" aria-label="ShodAI home"><span className="brand__mark" aria-hidden="true" /><BrandName /></Link>
             <div className="site-nav__links">
               <a href="#loop">{t("How it works")}</a>
               <a href="#scenario">{t("The numbers")}</a>
@@ -341,7 +341,7 @@ function Footer() {
     <footer className="container site-footer">
       <div className="footer-cols">
         <div>
-          <Link href="/" className="brand" aria-label="ShodAI home"><span className="brand__mark" aria-hidden="true" />ShodAI</Link>
+          <Link href="/" className="brand" aria-label="ShodAI home"><span className="brand__mark" aria-hidden="true" /><BrandName /></Link>
           <p className="muted mt-4 max-w-[36ch]">Rescue near-expiry groceries in your neighbourhood. Corner shops sell more, neighbours pay less, less food goes to waste.</p>
           {/* PLACEHOLDER: point these at the real ShodAI social pages. */}
           <ul className="footer-social" aria-label="ShodAI on social media">

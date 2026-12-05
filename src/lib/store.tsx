@@ -8,13 +8,14 @@
 // After Dec 11 these actions become calls to the FastAPI service; the screens keep the same shapes.
 import { useLanguage } from '@/components/language';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { batches as seedBatches, DEMO_PASSWORD, DEMO_TODAY, ledger as seedLedger, myStockRequests, OWN_SHOP_ID, products as seedProducts, sampleAccounts, seedOffers, seedSuppliers, seedTransfers } from './mock-data';
+import { isActive, isDelivery, liveState, seedDeliveries } from './delivery';
+import { batches as seedBatches, DEMO_PASSWORD, DEMO_TODAY, ledger as seedLedger, myStockRequests, OWN_SHOP_ID, products as seedProducts, sampleAccounts, seedOffers, seedRiders, seedRidersOnline, seedSuppliers, seedTransfers, shops as sampleShops } from './mock-data';
 import { accountError, atRisk, isBdMobile, isDiscount } from './logic';
 import { isCoordinates } from './locations';
-import { shopTypes } from './types';
-import type { Account, Batch, Category, LedgerAccount, Offers, OfferState, PaymentMethod, Product, PurchaseDraft, Sale, ShopProfile, StockRequest, Supplier, TransferDraft } from './types';
+import { shopTypes, vehicleTypes } from './types';
+import type { Account, Delivery, Rider, Batch, Category, LedgerAccount, Offers, OfferState, PaymentMethod, Product, PurchaseDraft, Sale, ShopProfile, StockRequest, Supplier, TransferDraft } from './types';
 
-const KEYS = { accounts: 'shodai.v2.accounts', session: 'shodai.v2.session', offers: 'shodai.v2.offers', requests: 'shodai.v2.requests.' };
+const KEYS = { accounts: 'shodai.v2.accounts', session: 'shodai.v2.session', offers: 'shodai.v2.offers', requests: 'shodai.v2.requests.', deliveries: 'shodai.v2.deliveries', online: 'shodai.v2.riders.online', ownShop: 'shodai.v2.own-shop' };
 const CHANGED = 'shodai:changed';
 
 function readJson<T>(storage: Storage | undefined, key: string, fallback: T): T {
@@ -22,10 +23,11 @@ function readJson<T>(storage: Storage | undefined, key: string, fallback: T): T 
 }
 const str = (v: unknown) => typeof v === 'string';
 const isShop = (v: unknown): v is ShopProfile => !!v && typeof v === 'object' && ['name', 'area', 'address', 'hours', 'licence'].every(k => str((v as Record<string, unknown>)[k])) && (shopTypes as readonly unknown[]).includes((v as ShopProfile).type) && ((v as ShopProfile).location === undefined || isCoordinates((v as ShopProfile).location));
+const isRiderProfile = (v: unknown) => !!v && typeof v === 'object' && str((v as { nid: unknown }).nid) && (vehicleTypes as readonly unknown[]).includes((v as { vehicle: unknown }).vehicle);
 const isAccount = (v: unknown): v is Account => {
   if (!v || typeof v !== 'object') return false;
   const a = v as Account;
-  return str(a.email) && str(a.name) && (a.role === 'retailer' || a.role === 'customer') && (a.phone === undefined || str(a.phone)) && (a.area === undefined || str(a.area)) && (a.shop === undefined || isShop(a.shop));
+  return str(a.email) && str(a.name) && (a.role === 'retailer' || a.role === 'customer' || a.role === 'rider') && (a.phone === undefined || str(a.phone)) && (a.area === undefined || str(a.area)) && (a.shop === undefined || isShop(a.shop)) && (a.rider === undefined || isRiderProfile(a.rider));
 };
 
 function subscribe(cb: () => void) {
@@ -44,6 +46,8 @@ export type DealLine = { dealId: string; productId: string; shopId: string; pric
 type Store = ReturnType<typeof useDemoState>;
 const Ctx = createContext<Store | null>(null);
 
+const NO_DELIVERIES: Delivery[] = [];
+type OwnShop = { owner: string; phone?: string; shop: ShopProfile };
 const savedAccounts = () => readJson<unknown[]>(localStorage, KEYS.accounts, []).filter(isAccount);
 
 function readList<T>(raw: string, valid: (item: unknown) => item is T): T[] {
@@ -105,10 +109,27 @@ function useDemoState() {
   const sessionRaw = useSyncExternalStore(subscribe, snapshot('session', KEYS.session), () => '');
   const account = useMemo(() => { try { const p: unknown = JSON.parse(sessionRaw || 'null'); return isAccount(p) ? p : null; } catch { return null; } }, [sessionRaw]);
   const accountsRaw = useSyncExternalStore(subscribe, snapshot('local', KEYS.accounts), () => '');
+  // The demo has one stocked shop. Whichever shop owner signs in runs it under their own shop's name, and every
+  // tab (shoppers, riders) shows that name, until the backend gives each owner their own stock.
+  const ownRaw = useSyncExternalStore(subscribe, snapshot('local', KEYS.ownShop), () => '');
+  const ownShop = useMemo(() => {
+    try {
+      const o: unknown = JSON.parse(ownRaw || 'null');
+      if (o && typeof o === 'object' && str((o as OwnShop).owner) && isShop((o as OwnShop).shop)) return o as OwnShop;
+    } catch { /* falls back to the sample shop */ }
+    return { owner: sampleAccounts.retailer.email, phone: sampleAccounts.retailer.phone, shop: sampleAccounts.retailer.shop! };
+  }, [ownRaw]);
+  useEffect(() => {
+    if (account?.role !== 'retailer' || !account.shop) return;
+    const next = JSON.stringify({ owner: account.from ?? account.email, phone: account.phone, shop: account.shop });
+    try { if (localStorage.getItem(KEYS.ownShop) !== next) { localStorage.setItem(KEYS.ownShop, next); emit(); } } catch { /* stays on the sample name */ }
+  }, [account]);
+  const shops = useMemo(() => sampleShops.map(s => s.id === OWN_SHOP_ID ? { ...s, name: ownShop.shop.name, area: ownShop.shop.area, hours: ownShop.shop.hours } : s), [ownShop]);
+  const shopName = useCallback((id: string) => shops.find(s => s.id === id)?.name ?? id, [shops]);
   const shopProfiles = useMemo(() => {
     const retailers = readList(accountsRaw, isAccount).filter(a => a.role === 'retailer' && a.shop);
-    return retailers.map(({ email, from, shop }) => ({ id: (from ?? email) === sampleAccounts.retailer.email ? OWN_SHOP_ID : `local-${email}`, shop: shop! }));
-  }, [accountsRaw]);
+    return retailers.map(({ email, from, shop }) => ({ id: (from ?? email) === ownShop.owner ? OWN_SHOP_ID : `local-${email}`, shop: shop! }));
+  }, [accountsRaw, ownShop]);
 
   /** Returns the signed-in account, or an error message. */
   function signIn(email: string, password: string): Account | string {
@@ -123,7 +144,9 @@ function useDemoState() {
   function register(input: Omit<Account, 'email'> & { email: string; password: string }): Account | string {
     const { password, ...rest } = input;
     const account: Account = { ...rest, email: input.email.trim().toLowerCase(), name: input.name.trim(), phone: input.phone?.trim() || undefined, area: input.area?.trim() || undefined };
-    if (account.role === 'customer') delete account.shop;
+    if (account.role !== 'retailer') delete account.shop;
+    if (account.role !== 'rider') delete account.rider;
+    else account.rider = { ...account.rider!, nid: account.rider!.nid.replace(/[\s-]/g, ''), plate: account.rider!.plate?.trim() || undefined };
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(account.email)) return 'Enter a valid email address.';
     const problem = accountError(account);
     if (problem) return problem;
@@ -138,7 +161,7 @@ function useDemoState() {
     } catch { return 'Turn on browser storage to create an account.'; }
   }
   /** Saves profile edits for the signed-in account; the role stays fixed. A new email carries this account's saved lists along. Returns an error message or null. */
-  function updateProfile(patch: Pick<Account, 'name' | 'phone' | 'area' | 'shop'> & { email?: string }): string | null {
+  function updateProfile(patch: Pick<Account, 'name' | 'phone' | 'area' | 'shop'> & { rider?: Account['rider']; email?: string }): string | null {
     if (!account) return 'Sign in first.';
     const email = (patch.email ?? account.email).trim().toLowerCase();
     const from = account.from ?? (Object.values(sampleAccounts).some(a => a.email === account.email) ? account.email : undefined);
@@ -322,6 +345,117 @@ function useDemoState() {
   const removeDeal = (dealId: string) => setDealLines(ls => ls.filter(l => l.dealId !== dealId));
   const toggleFavorite = (id: string) => setFavorites(f => f.includes(id) ? f.filter(x => x !== id) : [...f, id]);
 
+  // Deliveries and riders (localStorage, shared by every role so a shop, its rider and the shopper see one job).
+  const [savedDeliveries, updateDeliveries] = useDraftList(KEYS.deliveries, isDelivery, NO_DELIVERIES);
+  // Jobs to or from our shop carry the signed-in owner's shop name, address and phone.
+  const deliveries = useMemo(() => {
+    const own = { name: ownShop.shop.name, address: ownShop.shop.address, phone: ownShop.phone };
+    return savedDeliveries.map(d => d.shopId !== OWN_SHOP_ID && d.requesterShopId !== OWN_SHOP_ID ? d
+      : { ...d, from: d.shopId === OWN_SHOP_ID ? { ...d.from, ...own } : d.from, to: d.requesterShopId === OWN_SHOP_ID ? { ...d.to, ...own } : d.to });
+  }, [savedDeliveries, ownShop]);
+  useEffect(() => {
+    if (!ready) return;
+    try { if (localStorage.getItem(KEYS.deliveries) === null) { localStorage.setItem(KEYS.deliveries, JSON.stringify(seedDeliveries(Date.now()))); emit(); } } catch { /* storage off: the demo shows no jobs */ }
+  }, [ready]);
+  const onlineRaw = useSyncExternalStore(subscribe, snapshot('local', KEYS.online), () => '');
+  const online: Record<string, boolean> = useMemo(() => { try { return { ...seedRidersOnline, ...JSON.parse(onlineRaw || '{}') }; } catch { return seedRidersOnline; } }, [onlineRaw]);
+  const riders: Rider[] = useMemo(() => {
+    const registered = readList(accountsRaw, isAccount).filter(a => a.role === 'rider' && a.rider && !seedRiders.some(r => r.id === (a.from ?? a.email)));
+    const fromSession = account?.role === 'rider' && account.rider && !seedRiders.some(r => r.id === (account.from ?? account.email)) && !registered.some(a => a.email === account.email) ? [account] : [];
+    return [
+      ...seedRiders.map(r => { const a = account?.role === 'rider' && (account.from ?? account.email) === r.id ? account : undefined; return a ? { ...r, name: a.name, phone: a.phone ?? r.phone, vehicle: a.rider?.vehicle ?? r.vehicle, plate: a.rider?.plate } : r; }),
+      ...[...registered, ...fromSession].map(a => ({ id: a.email, name: a.name, phone: a.phone ?? '', vehicle: a.rider!.vehicle, plate: a.rider!.plate, rating: 5, trips: 0, base: { x: 58, y: 46 } })),
+    ];
+  }, [accountsRaw, account]);
+  const riderId = account?.role === 'rider' ? (account.from ?? account.email) : null;
+  /** offline · available · requested (asked, not answered) · busy (on a job). Only available riders can be assigned. */
+  const riderState = useCallback((id: string) => {
+    const job = deliveries.find(d => d.riderId === id && isActive(d));
+    if (job) return job.status === 'assigned' ? 'requested' as const : 'busy' as const;
+    return online[id] ? 'available' as const : 'offline' as const;
+  }, [deliveries, online]);
+
+  function setOnline(on: boolean): string | null {
+    if (!riderId) return 'Sign in as a rider.';
+    if (!on && deliveries.some(d => d.riderId === riderId && (d.status === 'heading' || d.status === 'picked'))) return 'Finish your current delivery before going offline.';
+    try {
+      localStorage.setItem(KEYS.online, JSON.stringify({ ...JSON.parse(localStorage.getItem(KEYS.online) || '{}'), [riderId]: on }));
+      if (!on) updateDeliveries(rows => rows.map(d => d.riderId === riderId && d.status === 'assigned' ? { ...d, status: 'new', riderId: undefined, declinedBy: [...d.declinedBy, riderId] } : d));
+      emit();
+      return null;
+    } catch { return 'Turn on browser storage to go online.'; }
+  }
+  const editDelivery = (id: string, edit: (d: Delivery) => Delivery | string) => {
+    let problem: string | null = null;
+    const ok = updateDeliveries(rows => rows.map(d => { if (d.id !== id) return d; const next = edit(d); if (typeof next === 'string') { problem = next; return d; } return next; }));
+    return problem ?? (ok ? null : 'Could not save in this browser.');
+  };
+  /** A shopper's home-delivery order goes to the shop's dispatch board. Returns the new job's id. */
+  function placeOrder(input: Omit<Delivery, 'id' | 'code' | 'status' | 'declinedBy' | 'createdAt' | 'otp' | 'kind'> & { otp: string }) {
+    const id = `d-${Date.now()}`;
+    const code = `SD-${2042 + deliveries.filter(d => d.kind === 'order').length}`;
+    updateDeliveries(rows => [{ ...input, id, code, kind: 'order', status: 'new', declinedBy: [], createdAt: Date.now() }, ...rows]);
+    return id;
+  }
+  /** Opens a delivery job for stock we agreed to send a nearby shop. */
+  function openTransferJob(input: Omit<Delivery, 'id' | 'code' | 'status' | 'declinedBy' | 'createdAt' | 'kind'>) {
+    const found = deliveries.find(d => d.requestId === input.requestId && d.shopId === input.shopId && d.status !== 'cancelled');
+    if (found) return found.id;
+    const id = `d-${Date.now()}`;
+    updateDeliveries(rows => [{ ...input, id, code: `ST-${1181 + deliveries.filter(d => d.kind === 'transfer').length}`, kind: 'transfer', status: 'new', declinedBy: [], createdAt: Date.now() }, ...rows]);
+    return id;
+  }
+  const assignRider = (id: string, rider: string) => riderState(rider) !== 'available' ? 'That rider is not available right now.'
+    : editDelivery(id, d => d.status !== 'new' ? 'This job already has a rider.' : { ...d, status: 'assigned', riderId: rider, assignedAt: Date.now() });
+  const unassign = (id: string) => editDelivery(id, d => d.status !== 'assigned' ? 'The rider has already accepted.' : { ...d, status: 'new', riderId: undefined, assignedAt: undefined });
+  const respond = (id: string, accept: boolean) => editDelivery(id, d => {
+    if (d.status !== 'assigned' || d.riderId !== (riderId ?? d.riderId)) return 'This request is no longer waiting for you.';
+    if (!accept) return { ...d, status: 'new', riderId: undefined, assignedAt: undefined, declinedBy: [...d.declinedBy, d.riderId!] };
+    return { ...d, status: 'heading', acceptedAt: Date.now(), riderStart: riders.find(r => r.id === d.riderId)?.base };
+  });
+  const markPicked = (id: string) => editDelivery(id, d => d.status !== 'heading' ? 'Accept the job first.' : { ...d, status: 'picked', pickedAt: Date.now() });
+  const completeDelivery = (id: string, code: string) => editDelivery(id, d => d.status !== 'picked' ? 'Collect the order first.' : code.trim() !== d.otp ? 'That code does not match. Ask the receiver for the 4-digit code.' : { ...d, status: 'delivered', deliveredAt: Date.now() });
+  const cancelOrder = (id: string) => editDelivery(id, d => d.status === 'new' || d.status === 'assigned' ? { ...d, status: 'cancelled', riderId: undefined } : 'The rider has the order already.');
+  const resetDeliveries = () => { try { localStorage.setItem(KEYS.deliveries, JSON.stringify(seedDeliveries(Date.now()))); localStorage.removeItem(KEYS.online); emit(); } catch { /* nothing stored */ } };
+
+  // Simulated riders (everyone but the signed-in rider and the quick-access one) answer by themselves: accept, collect, deliver.
+  useEffect(() => {
+    if (!ready) return;
+    const tick = setInterval(() => {
+      const now = Date.now();
+      const bot = (id?: string) => !!id && id !== sampleAccounts.rider.email && id !== riderId && seedRiders.some(r => r.id === id);
+      const taken = new Set<string>();
+      updateDeliveriesIfNeeded(rows => rows.map((d, _i, all) => {
+        // Other shops are simulated too: they hand a new job to the nearest free simulated rider.
+        if (d.status === 'new' && d.shopId !== OWN_SHOP_ID && now - d.createdAt > 6000) {
+          let on: Record<string, boolean> = seedRidersOnline;
+          try { on = { ...seedRidersOnline, ...JSON.parse(localStorage.getItem(KEYS.online) || '{}') }; } catch { /* defaults */ }
+          const free = seedRiders.filter(r => bot(r.id) && on[r.id] && !d.declinedBy.includes(r.id) && !taken.has(r.id) && !all.some(x => x.riderId === r.id && isActive(x)))
+            .sort((x, y) => Math.hypot(x.base.x - d.from.x, x.base.y - d.from.y) - Math.hypot(y.base.x - d.from.x, y.base.y - d.from.y))[0];
+          if (free) taken.add(free.id);
+          return free ? { ...d, status: 'assigned', riderId: free.id, assignedAt: now } : d;
+        }
+        if (!bot(d.riderId)) return d;
+        const rider = seedRiders.find(r => r.id === d.riderId);
+        if (d.status === 'assigned' && d.assignedAt && now - d.assignedAt > 4000) return { ...d, status: 'heading', acceptedAt: now, riderStart: rider?.base };
+        const live = liveState(d, rider, now);
+        if (d.status === 'heading' && live.phase === 'at-shop') return { ...d, status: 'picked', pickedAt: now };
+        if (d.status === 'picked' && live.phase === 'at-door' && d.pickedAt && now - d.pickedAt > 8000 + live.km * 60_000) return { ...d, status: 'delivered', deliveredAt: now };
+        return d;
+      }));
+    }, 1000);
+    return () => clearInterval(tick);
+    function updateDeliveriesIfNeeded(edit: (rows: Delivery[]) => Delivery[]) {
+      try {
+        const saved = localStorage.getItem(KEYS.deliveries);
+        if (saved === null) return;
+        const rows = readList(saved, isDelivery);
+        const next = edit(rows);
+        if (next.some((d, i) => d !== rows[i])) { localStorage.setItem(KEYS.deliveries, JSON.stringify(next)); emit(); }
+      } catch { /* storage off */ }
+    }
+  }, [ready, riderId]);
+
   // UI.
   const [toast, setToast] = useState('');
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 4500); return () => clearTimeout(t); }, [toast]);
@@ -331,13 +465,14 @@ function useDemoState() {
   const askCopilot = (prompt?: string) => { setCopilotOpen(true); setCopilotPrompt(prompt ?? null); };
 
   return {
-    ready, account, signIn, register, updateProfile, signOut, shopProfiles,
+    ready, account, signIn, register, updateProfile, signOut, shopProfiles, shops, shopName,
     products, batches, stockOf, recordSale, addProduct, addStock, salesToday, salesLog,
     offers: offersFallback ?? offers, saveOffer,
     requests, addRequest, cancelRequest,
     drafts, draft, purchaseDrafts, savePurchase, removePurchase, transferDrafts, saveTransfer, removeTransfer,
     ledger, recordPayment, addBaki,
     suppliers, supplierOf, addSupplier, removeSupplier,
+    deliveries, riders, riderId, riderState, online, setOnline, placeOrder, openTransferJob, assignRider, unassign, respond, markPicked, completeDelivery, cancelOrder, resetDeliveries,
     cart, setQty, dealLines, addDeal, removeDeal, favorites, toggleFavorite,
     toast, notify: setToast, lang, setLang,
     copilotOpen, setCopilotOpen, copilotPrompt, setCopilotPrompt, askCopilot,

@@ -5,7 +5,7 @@
 // go back unopened while enough shelf life is left for the supplier to resell them: the longer the shelf life, the
 // earlier the cutoff (about 10–20% of it). Fresh produce, meat, fish and fresh dairy do not go back.
 import { NO_EXPIRY } from './logic';
-import type { Account, Batch, Category, KnowledgeDoc, LedgerAccount, NearbyRequest, Offers, Planning, Product, RescueDeal, Sale, Shop, StockRequest, Supplier, TransferDraft } from './types';
+import type { Account, Batch, Rider, Category, KnowledgeDoc, LedgerAccount, NearbyRequest, Offers, Planning, Product, RescueDeal, Sale, Shop, StockRequest, Supplier, TransferDraft } from './types';
 import { areaCenters, distanceKm, matchArea, searchRadiusKm, shopLocations } from './locations';
 
 /** Fixed business day so the demo is repeatable. 5 Dec 2026 is a Saturday. */
@@ -15,13 +15,26 @@ export const OWN_SHOP_ID = 'nabil';
 /** Area suggestions for sign-up; any area can be typed. */
 export const dhakaAreas = ['Mohammadpur', 'Dhanmondi', 'Lalmatia', 'Shyamoli', 'Adabor', 'Mirpur', 'Farmgate', 'Tejgaon', 'Banani', 'Gulshan', 'Uttara', 'Old Dhaka'];
 
-export const sampleAccounts: Record<'retailer' | 'customer', Account> = {
+export const sampleAccounts: Record<'retailer' | 'customer' | 'rider', Account> = {
   retailer: {
     name: 'Nabil Ahmed', email: 'nabil@shodai.local', role: 'retailer', phone: '01700-000101', area: 'Mohammadpur',
     shop: { name: 'Nabil Store', type: 'Grocery', area: 'Mohammadpur', address: 'House 12, Road 3, Block C, Mohammadpur, Dhaka 1207', hours: '7 am – 11 pm', licence: 'TRAD/DNCC/045812/2026' },
   },
   customer: { name: 'Sadia Rahman', email: 'sadia@shodai.local', role: 'customer', phone: '01800-000202', area: 'Mohammadpur' },
+  rider: { name: 'Rafiq Hasan', email: 'rafiq@shodai.local', role: 'rider', phone: '01900-000303', area: 'Mohammadpur', rider: { nid: '1993261547', vehicle: 'Motorbike', plate: 'Dhaka Metro-HA 12-3456' } },
 };
+
+/** Riders around Mohammadpur. Rafiq is the quick-access rider; the others are simulated and answer requests by themselves. */
+export const seedRiders: Rider[] = [
+  { id: 'rafiq@shodai.local', name: 'Rafiq Hasan', phone: '01900-000303', vehicle: 'Motorbike', plate: 'Dhaka Metro-HA 12-3456', rating: 4.9, trips: 312, base: { x: 54, y: 64 } },
+  { id: 'jamal@shodai.local', name: 'Jamal Uddin', phone: '01900-000404', vehicle: 'Bicycle', rating: 4.7, trips: 128, base: { x: 36, y: 42 } },
+  { id: 'sumon@shodai.local', name: 'Sumon Mia', phone: '01900-000505', vehicle: 'Motorbike', plate: 'Dhaka Metro-LA 21-7788', rating: 4.8, trips: 540, base: { x: 16, y: 20 } },
+  { id: 'tania@shodai.local', name: 'Tania Akter', phone: '01900-000606', vehicle: 'Electric scooter', rating: 4.9, trips: 207, base: { x: 82, y: 46 } },
+];
+/** Who is online before any rider changes it in this browser. */
+export const seedRidersOnline: Record<string, boolean> = { 'rafiq@shodai.local': true, 'jamal@shodai.local': true, 'sumon@shodai.local': true, 'tania@shodai.local': false };
+/** Where the sample shopper lives on the neighbourhood map. */
+export const SHOPPER_HOME = { x: 20, y: 84, address: 'Flat 4B, House 21, Road 6, Block D, Mohammadpur' };
 
 
 

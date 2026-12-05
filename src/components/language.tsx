@@ -36,3 +36,14 @@ export function LanguageSwitch() {
     {language === 'en' ? 'বাংলা' : 'English'}
   </button>;
 }
+
+/** The ShodAI wordmark. The name stays the same in every language; in Bangla a small line under it says what it means. */
+export function BrandName({ className = '' }: { className?: string }) {
+  const { language } = useLanguage();
+  return (
+    <span className={`brand__name ${className}`}>
+      ShodAI
+      {language === 'bn' && <small className="brand__bn" lang="bn">সদাই · স্মার্ট বাজার</small>}
+    </span>
+  );
+}

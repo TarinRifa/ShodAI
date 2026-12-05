@@ -3,15 +3,23 @@
 import { useLanguage } from '@/components/language';
 
 import { useState } from 'react';
-import { Check, X } from 'lucide-react';
+import { Bike, Check, MapPinned, X } from 'lucide-react';
+import { AssignRiderDialog, DeliveryTag, TrackPanel } from '@/components/delivery';
+import { otp, shopStop } from '@/lib/delivery';
 import { Dialog, Empty, PageHead, ReturnNote, Tile } from '@/components/ui';
 import { atRisk, money, transferPrice } from '@/lib/logic';
-import { nearbyRequests, shops } from '@/lib/mock-data';
+import { nearbyRequests, OWN_SHOP_ID, shops } from '@/lib/mock-data';
 import { useDemo } from '@/lib/store';
 
 export default function StockBridge() {
   const { t, language } = useLanguage();
-  const { products, batches, stockOf, requests, addRequest, cancelRequest, transferDrafts, saveTransfer, removeTransfer, notify } = useDemo();
+  const { products, batches, stockOf, requests, addRequest, cancelRequest, transferDrafts, saveTransfer, removeTransfer, notify, deliveries, openTransferJob } = useDemo();
+  const [assignId, setAssignId] = useState<string | null>(null);
+  const [trackId, setTrackId] = useState<string | null>(null);
+  const assigning = deliveries.find(d => d.id === assignId) ?? null;
+  const tracking = deliveries.find(d => d.id === trackId) ?? null;
+  /** The delivery job for a request, sent by us (nearby) or to us (mine). */
+  const jobFor = (requestId: string, mine: boolean) => deliveries.find(d => d.requestId === requestId && d.status !== 'cancelled' && (mine ? d.requesterShopId === OWN_SHOP_ID : d.shopId === OWN_SHOP_ID));
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<'nearby' | 'mine'>('nearby');
   const [pid, setPid] = useState('');
@@ -69,8 +77,23 @@ export default function StockBridge() {
                         <div className="grid justify-items-start gap-1">
                           <span className="tag tone-leaf"><Check size={14} aria-hidden="true" />{t("Accepted by you")}</span>
                           <p className="note">{language === 'bn' ? `${r.quantity}টির মধ্যে ${accepted.quantity}টি রাখা হয়েছে। হস্তান্তরের খসড়া সেভ আছে।` : `${accepted.quantity} of ${r.quantity} units reserved · Transfer draft`}</p>
-                          <button type="button" className="btn btn--quiet" onClick={() => notify(removeTransfer(accepted.id)
-                            ? 'Acceptance undone. Your reserved units are available again.' : 'Could not undo acceptance.')}>{t("Undo acceptance")}</button>
+                          {(() => {
+                            const job = jobFor(r.id, false);
+                            if (job && job.status !== 'new') return (
+                              <div className="mt-1 flex flex-wrap items-center gap-2"><DeliveryTag delivery={job} /><button type="button" className="btn" onClick={() => setTrackId(job.id)}><MapPinned size={15} aria-hidden="true" />{job.status === 'delivered' ? t('View delivery') : t('Track rider')}</button></div>
+                            );
+                            return (
+                              <div className="mt-1 flex flex-wrap items-center gap-2">
+                                <button type="button" className="btn btn--dark" onClick={() => setAssignId(job?.id ?? openTransferJob({
+                                  shopId: OWN_SHOP_ID, from: shopStop(OWN_SHOP_ID), to: shopStop(shop.id), requestId: r.id, requesterShopId: shop.id,
+                                  items: [{ name: p.name, qty: accepted.quantity }], amount: accepted.quantity * accepted.unitPrice, fee: 20, payment: 'StockBridge settlement', collect: 0, otp: otp(),
+                                  coldChain: p.category === 'Dairy & eggs' || p.category === 'Meat & fish' || p.category === 'Frozen',
+                                }))}><Bike size={15} aria-hidden="true" />{t('Send with a rider')}</button>
+                                {!job && <button type="button" className="btn btn--quiet" onClick={() => notify(removeTransfer(accepted.id)
+                                  ? 'Acceptance undone. Your reserved units are available again.' : 'Could not undo acceptance.')}>{t("Undo acceptance")}</button>}
+                              </div>
+                            );
+                          })()}
                         </div>
                       ) : (
                         <div className="grid justify-items-start gap-1">
@@ -116,6 +139,12 @@ export default function StockBridge() {
                     {r.status === 'accepted' && r.acceptedQty && r.unitPrice && <p className="num mt-1 text-sm">{bn
                       ? `${helper} দেবে ${r.acceptedQty}টি, প্রতিটি ${money(r.unitPrice)}। ${helper}-কে দিতে হবে ${money(r.acceptedQty * r.unitPrice)}।`
                       : `${helper} is sending ${r.acceptedQty} of ${r.quantity} at ${money(r.unitPrice)} each. You pay ${helper} ${money(r.acceptedQty * r.unitPrice)}.`}</p>}
+                    {r.status === 'accepted' && (() => {
+                      const job = jobFor(r.id, true);
+                      if (!job) return <p className="note mt-1">{t('Waiting for')} {helper} {t('to send it with a rider.')}</p>;
+                      return <div className="mt-2 flex flex-wrap items-center gap-2"><DeliveryTag delivery={job} />{job.status === 'new' ? <span className="note">{helper} {t('is choosing a rider.')}</span>
+                        : <button type="button" className="btn" onClick={() => setTrackId(job.id)}><MapPinned size={15} aria-hidden="true" />{job.status === 'delivered' ? t('View delivery') : t('Track rider')}</button>}</div>;
+                    })()}
                     {r.status === 'declined' && helper && <p className="mt-1 text-sm">{bn ? `${helper} অনুরোধটি ফিরিয়ে দিয়েছে।` : `${helper} turned this request down.`}</p>}
                   </div>
                   <span className="flex items-center gap-2">
@@ -129,6 +158,10 @@ export default function StockBridge() {
         )}
       </section>}
 
+      <AssignRiderDialog delivery={assigning} open={!!assigning} onClose={() => setAssignId(null)} />
+      <Dialog open={!!tracking} onClose={() => setTrackId(null)} title={tracking ? `${tracking.code} · ${tracking.from.name} → ${tracking.to.name}` : 'Track rider'} wide>
+        {tracking && <TrackPanel delivery={tracking} showCode={tracking.requesterShopId === OWN_SHOP_ID} />}
+      </Dialog>
       <Dialog open={open} onClose={() => setOpen(false)} title={t("Request stock")}>
         <form className="grid gap-4" onSubmit={e => {
           e.preventDefault();

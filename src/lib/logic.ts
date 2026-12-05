@@ -138,10 +138,19 @@ export function compareBasket(
 /** Bangladeshi mobile number: 01[3-9] and eight digits, with an optional +88 and spaces or dashes. */
 export const isBdMobile = (v: string) => /^(?:\+?88)?01[3-9]\d{8}$/.test(v.replace(/[\s-]/g, ''));
 
+/** Bangladeshi national ID: 10 (smart card), 13 or 17 digits. */
+export const isNid = (v: string) => /^(\d{10}|\d{13}|\d{17})$/.test(v.replace(/[\s-]/g, ''));
+
 /** First problem with an account's details, or null. Shop owners must say which shop and where it is. */
 export function accountError(a: Account): string | null {
   if (!a.name.trim()) return 'Add your name.';
   if (a.phone && !isBdMobile(a.phone)) return 'Use an 11-digit mobile number, for example 01712-345678.';
+  if (a.role === 'rider') {
+    if (!a.phone) return 'Add a mobile number shops and shoppers can call.';
+    if (!a.rider || !isNid(a.rider.nid)) return 'Use your 10, 13 or 17-digit NID number.';
+    if (!a.rider.vehicle) return 'Choose the vehicle you deliver on.';
+    return null;
+  }
   if (a.role !== 'retailer') return null;
   if (!a.phone) return 'Add a mobile number shoppers and shops can reach.';
   const s = a.shop;

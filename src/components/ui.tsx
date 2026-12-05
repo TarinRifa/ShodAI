@@ -52,7 +52,7 @@ export function ReturnNote({ batch }: { batch: Batch }) {
 }
 
 /** Native <dialog>: focus trap, Escape and inert background come from the browser. */
-export function Dialog({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode }) {
+export function Dialog({ open, onClose, title, wide = false, children }: { open: boolean; onClose: () => void; title: string; wide?: boolean; children: React.ReactNode }) {
   const { t } = useLanguage();
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -62,7 +62,7 @@ export function Dialog({ open, onClose, title, children }: { open: boolean; onCl
     if (!open && d.open) d.close();
   }, [open]);
   return (
-    <dialog ref={ref} className="dialog" aria-labelledby="dialog-title" onClose={onClose} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
+    <dialog ref={ref} className={`dialog ${wide ? 'dialog--wide' : ''}`} aria-labelledby="dialog-title" onClose={onClose} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
       {open && <>
         <div className="dialog__head">
           <h2 id="dialog-title">{t(title)}</h2>
