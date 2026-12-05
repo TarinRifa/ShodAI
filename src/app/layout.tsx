@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Hind_Siliguri, Instrument_Serif, Manrope } from 'next/font/google';
+import { Galada, Hind_Siliguri, Instrument_Serif, Manrope } from 'next/font/google';
 import { DemoProvider } from '@/lib/store';
 import { LanguageProvider } from '@/components/language';
 import './globals.css';
@@ -7,6 +7,7 @@ import './globals.css';
 const serif = Instrument_Serif({ weight: '400', subsets: ['latin'], variable: '--f-serif', display: 'swap' });
 const manrope = Manrope({ subsets: ['latin'], variable: '--f-manrope', display: 'swap' });
 const hind = Hind_Siliguri({ weight: ['400', '500', '600'], subsets: ['bengali', 'latin'], variable: '--f-hind', display: 'swap' });
+const galada = Galada({ weight: '400', subsets: ['bengali'], variable: '--f-galada', display: 'swap' });
 
 export const metadata: Metadata = {
   icons: { icon: "/shodai-mark.svg" },
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${serif.variable} ${manrope.variable} ${hind.variable}`}>
+    <html lang="en" className={`${serif.variable} ${manrope.variable} ${hind.variable} ${galada.variable}`}>
       <body>
         <LanguageProvider><DemoProvider>{children}</DemoProvider></LanguageProvider>
       </body>
