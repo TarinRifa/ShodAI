@@ -1051,3 +1051,49 @@ html[lang="bn"] { --font-body: var(--f-hind), sans-serif; --font-display: var(--
   /* the app headers hide the wordmark on phones; .brand__name's own display must not undo that */
   .brand__name.max-sm\:hidden { display: none; }
 }
+
+/* ---------- phone landing: a full-screen photo first, then the map and the cards ---------- */
+@media (max-width: 40rem) {
+  /* Give landing cards more room while keeping the headings aligned with the page. */
+  .hero > .scene,
+  .container > .loop,
+  .container > .sides,
+  .container > .stack-row { margin-inline: -8px; }
+  .scenario > .card { margin-inline: -8px; padding-inline: var(--space-md); }
+
+  /* the photo fills the first screen only, clear at the top and fading to night behind the words */
+  .landing-top > .backdrop { bottom: auto; height: 100svh; -webkit-mask-image: linear-gradient(180deg, #000 80%, transparent 99%); mask-image: linear-gradient(180deg, #000 80%, transparent 99%); }
+  .backdrop__slide { overflow: hidden; }
+  .backdrop__slide::after { background: linear-gradient(180deg, color-mix(in srgb, var(--color-night) 55%, transparent) 0%, color-mix(in srgb, var(--color-night) 10%, transparent) 22%, color-mix(in srgb, var(--color-night) 35%, transparent) 42%, color-mix(in srgb, var(--color-night) 88%, transparent) 66%, var(--color-night) 90%); }
+  .backdrop__slide img { transform: scale(1.06) translate3d(var(--dx), 0, 0); filter: saturate(1.05) contrast(1.05); }
+  .backdrop__slide figcaption { top: 80px; bottom: auto; left: var(--gutter); }
+  /* the words sit at the foot of the first screen, over the darkest part of the photo */
+  .hero { padding-top: 0; }
+  .hero > div:first-child { display: flex; flex-direction: column; justify-content: flex-end; min-height: calc(100svh - 72px); padding-bottom: var(--space-lg); }
+  .hero h1 { text-shadow: 0 2px 18px rgb(0 0 0 / 0.45); }
+  .hero .lead { color: var(--color-on-night); }
+  /* the shopper's card lands on the corner of the batch card, like a notification on a neighbour's phone */
+  /* two cards dropped on a table: the batch leans left, the neighbour's deal leans right and lands on its corner */
+  .scene__card { rotate: -5deg; width: 84%; margin-left: 2px; }
+  .scene__card .card { gap: var(--space-xs); padding: var(--space-xs) var(--space-xs) 38px; }
+  .scene__card .w-24 { width: 4.25rem; }
+  .scene__card .card p { font-size: 0.8rem; }
+  .scene__card .card .text-lg { font-size: 1rem; }
+  .scene__card .btn { min-height: 36px; font-size: 0.8rem; }
+  /* on a phone the cards only come into view after scrolling, so they must not fade back as you scroll */
+  .scene__depth { animation: none; }
+  .scene__card .markdown { top: -40px !important; right: -6px !important; scale: 0.66; }
+  .scene__shopper { width: 60%; padding: var(--space-xs) var(--space-sm); gap: 1px; margin: -30px 2px 0 auto; z-index: 2; rotate: 3deg; transform-origin: 30% 0; box-shadow: var(--shadow-deep); border-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-rule)); }
+  .scene__shopper[data-deal='true'] { border-color: var(--color-accent); }
+  .scene__shopper-head { font-size: 0.68rem; }
+  .scene__shopper-bn { font-size: 1rem; }
+  .scene__shopper > span:not(.tag):not(.scene__shopper-head) { font-size: 0.7rem; line-height: 1.35; }
+  .scene__shopper .tag { font-size: 0.68rem; padding-block: 1px; }
+}
+
+/* Responsive spacing. base.css sets these too, but it sits in the base layer and tokens.css (unlayered)
+   overrode it, so phones kept the 48px desktop gutter. Declared here, unlayered, they take effect. */
+@media (max-width: 60rem) { :root { --gutter: 24px; --section-gap-s: 80px; --section-gap: 96px; --section-gap-l: 120px; } }
+@media (max-width: 40rem) { :root { --gutter: 16px; --section-gap-s: 56px; --section-gap: 72px; --section-gap-l: 96px; --gap-columns: 16px; } }
+/* long photographer names in the credits may break anywhere rather than push the page sideways */
+.footer-credits { overflow-wrap: anywhere; }
