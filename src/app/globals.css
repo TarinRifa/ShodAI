@@ -550,6 +550,79 @@ html[lang="bn"] .hero-title span { display: block; text-wrap: wrap; }
   }
 }
 @keyframes flip-up { from { opacity: 0; translate: 0 48px; rotate: x -38deg; } }
+
+/* Rolling shop shutter over each loop card: steel slats run between two side rails and roll up into a box at the top,
+   one shop after another, as the cards scroll into view. */
+.shutter, .shutter-frame { display: none; }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .loop__card { overflow: hidden; view-timeline: --card block; }
+    /* each shop paints its shutter in its own colour, like the corner shops of Dhaka */
+    .loop__card:nth-child(1) { --sh: #E6D8BF; --sh-ink: #8A3B0A; }
+    .loop__card:nth-child(2) { --sh: #557A50; --sh-ink: #F4EFE2; }
+    .loop__card:nth-child(3) { --sh: #C2611A; --sh-ink: #FFF3E0; }
+    .loop__card:nth-child(4) { --sh: #3A2C22; --sh-ink: #E9B65A; }
+    .shutter {
+      --sh-dk: color-mix(in srgb, var(--sh) 52%, #120c08);
+      --sh-md: color-mix(in srgb, var(--sh) 78%, #120c08);
+      --sh-lt: color-mix(in srgb, var(--sh) 72%, #fff);
+      display: block; position: absolute; top: 0; bottom: 0; left: 9px; right: 9px; z-index: 3; pointer-events: none;
+      background:
+        /* light from above; a little dust where it meets the street */
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.1), rgba(0, 0, 0, 0) 40%, rgba(60, 40, 20, 0.22)),
+        /* rounded, corrugated slats: dark seam, rising curve, bright ridge, falling curve */
+        repeating-linear-gradient(to bottom, var(--sh-dk) 0, var(--sh-md) 2px, var(--sh) 5px, var(--sh-lt) 7px, var(--sh) 10px, var(--sh-md) 13px, var(--sh-dk) 15px, color-mix(in srgb, var(--sh) 38%, #120c08) 16px);
+      animation: shutter-up linear both; animation-timeline: --card;
+    }
+    /* the hand-painted sign: step number and name, slightly crooked, paint sitting in the grooves */
+    .shutter__sign {
+      position: absolute; left: 50%; top: 44%; translate: -50% -50%; rotate: -3deg;
+      display: grid; justify-items: center; gap: 2px; white-space: nowrap;
+      color: var(--sh-ink); opacity: 0.92; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.28);
+    }
+    .shutter__sign b { font-family: var(--font-display); font-weight: 400; font-size: 3.6rem; line-height: 0.9; }
+    .shutter__sign span { font-weight: 700; font-size: 0.8rem; letter-spacing: 0.22em; text-transform: uppercase; }
+    html[lang="bn"] .shutter__sign span { letter-spacing: 0.04em; font-size: 1rem; }
+    /* the heavy bottom bar, with a U-shaped pull handle in the middle */
+    .shutter::before {
+      content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 24px;
+      background:
+        linear-gradient(#1a1410, #1a1410) center 13px / 44px 3px no-repeat,
+        linear-gradient(#1a1410, #1a1410) calc(50% - 21px) 7px / 3px 9px no-repeat,
+        linear-gradient(#1a1410, #1a1410) calc(50% + 21px) 7px / 3px 9px no-repeat,
+        linear-gradient(to bottom, var(--sh-dk) 0 2px, var(--sh-lt) 3px, var(--sh-md) 12px, var(--sh-dk) 24px);
+      box-shadow: 0 -3px 6px rgba(0, 0, 0, 0.3);
+    }
+    /* a brass padlock on the bottom bar */
+    .shutter::after {
+      content: ''; position: absolute; left: 18px; bottom: 4px; width: 13px; height: 15px; border-radius: 2px 2px 3px 3px;
+      background: radial-gradient(circle at 50% 50%, #3b2a06 0 1.6px, transparent 2.1px), linear-gradient(#ecc15c, #a87818);
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4), 0 2px 3px rgba(0, 0, 0, 0.35);
+    }
+    /* the side guide rails and the box at the top that the shutter rolls into */
+    .shutter-frame {
+      display: block; position: absolute; inset: 0; z-index: 4; pointer-events: none;
+      background:
+        linear-gradient(rgba(0, 0, 0, 0.38), transparent) 0 20px / 100% 8px no-repeat,
+        linear-gradient(to bottom, #2a221c, #7d6f63 30%, #5b4f45 65%, #231c17) top / 100% 20px no-repeat,
+        linear-gradient(to right, #231c17, #85776b 45%, #3a3028) left top / 9px 100% no-repeat,
+        linear-gradient(to left, #231c17, #85776b 45%, #3a3028) right top / 9px 100% no-repeat;
+      animation: frame-away linear both; animation-timeline: --card;
+    }
+    .loop__card:nth-child(1) :is(.shutter, .shutter-frame) { animation-range: cover 18% cover 40%; }
+    .loop__card:nth-child(2) :is(.shutter, .shutter-frame) { animation-range: cover 22% cover 44%; }
+    .loop__card:nth-child(3) :is(.shutter, .shutter-frame) { animation-range: cover 26% cover 48%; }
+    .loop__card:nth-child(4) :is(.shutter, .shutter-frame) { animation-range: cover 30% cover 52%; }
+  }
+}
+/* once the shop is open, the rails and box fade away so the card reads cleanly */
+@keyframes frame-away { 0%, 88% { opacity: 1; } 100% { opacity: 0; } }
+/* a little resistance at the start, then the shutter rolls up out of sight */
+@keyframes shutter-up {
+  0% { translate: 0 0; }
+  12% { translate: 0 2%; }
+  100% { translate: 0 -101%; }
+}
 @media (prefers-reduced-motion: no-preference) {
   .stagger > * { animation: rise-in 0.45s var(--ease-out) both; }
   .stagger > :nth-child(2), .table tbody tr:nth-child(2) { animation-delay: 50ms; }

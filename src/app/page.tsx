@@ -185,6 +185,10 @@ function Loop() {
       <ol className="loop m-0 list-none p-0" onPointerMove={e => spotlight(e, '.loop__card')}>
         {loop.map((s, i) => (
           <li key={s.word} className={`loop__card ${s.tone}`}>
+            <span className="shutter" aria-hidden="true">
+              <span className="shutter__sign"><b>0{i + 1}</b><span>{t(s.word)}</span></span>
+            </span>
+            <span className="shutter-frame" aria-hidden="true" />
             <span className="loop__n" aria-hidden="true">0{i + 1}</span>
             <h3>{t(s.word)}</h3>
             <p className="mod">{t(s.module)}</p>
